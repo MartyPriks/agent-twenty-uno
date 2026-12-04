@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Agent · Twenty Uno</title>
+  <meta name="description" content="L'app de l'agent de prospection de Twenty Uno.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f2f2f5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Agent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icones/favicon-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="icones/icone-180.png">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // Lien d'installation (#u=…&k=…) : rangé dans l'appareil avant tout le reste, puis effacé de l'adresse.
+    // Sauf dans Safari sur iPhone, tant que l'app n'est pas installée : « Sur l'écran d'accueil » peut ainsi garder le lien.
+    (function () {
+      var h = location.hash
+      if (h.indexOf("k=") < 0) return
+      try {
+        var p = new URLSearchParams(h.slice(1)), id = p.get("u") || "", cle = p.get("k") || ""
+        if (/^[A-Za-z0-9_-]{20,}$/.test(id) && cle.length >= 24) localStorage.setItem("agent-twenty-uno", JSON.stringify({ id: id, cle: cle }))
+      } catch (e) {}
+      var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+      if (!(ios && !navigator.standalone)) history.replaceState(null, "", location.pathname + location.search)
+    })()
+  </script>
+  <script type="module" src="build/main.js"></script>
+</head>
+<body>
+  <main id="app" class="app"></main>
+  <div id="nav"></div>
+  <div id="fiche"></div>
+  <noscript>Cette app a besoin de JavaScript.</noscript>
+</body>
+</html>

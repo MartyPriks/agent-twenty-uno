@@ -1,0 +1,14 @@
+{
+  "name": "agent-twenty-uno",
+  "private": true,
+  "type": "module",
+  "description": "L'app de l'agent de prospection Twenty Uno : ce qu'il a fait, les prospects à noter, le suivi à deux, les consignes.",
+  "scripts": {
+    "build": "rm -rf build && esbuild src/main.js --bundle --splitting --format=esm --minify --target=es2020 --outdir=build --entry-names=[name] --chunk-names=[name]-[hash] --legal-comments=eof",
+    "dev": "esbuild src/main.js --bundle --splitting --format=esm --target=es2020 --outdir=build --entry-names=[name] --chunk-names=[name]-[hash] --watch=forever --servedir=. --serve=4620"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  }
+}

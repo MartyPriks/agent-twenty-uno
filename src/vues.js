@@ -485,7 +485,7 @@ export function vueFiche(p, s) {
       <div class="bloc"><h4>Leur site aujourd'hui</h4><p>${esc(p.siteActuel || "—")}</p>${p.avisGoogle ? `<p class="sous" style="margin-top:6px">${esc(p.avisGoogle)} sur Google</p>` : ""}</div>
     </div>
     <div class="bloc"><h4>Comment l'aborder</h4><p>${esc(p.angle)}</p>
-      <div class="puces" style="margin-top:10px">${p.canal ? `<span class="puce lilas">${esc(p.canal)}</span>` : ""}${p.quand ? `<span class="puce">🕐 ${esc(p.quand)}</span>` : ""}${p.dirigeant ? `<span class="puce">👤 ${esc(p.dirigeant)}</span>` : ""}</div>
+      ${p.canal || p.quand || p.dirigeant ? `<div class="infos-abord">${p.canal ? `<div class="lilas"><span>📨</span><span>${esc(p.canal)}</span></div>` : ""}${p.quand ? `<div><span>🕐</span><span>${esc(p.quand)}</span></div>` : ""}${p.dirigeant ? `<div><span>👤</span><span>${esc(p.dirigeant)}</span></div>` : ""}</div>` : ""}
     </div>
     ${p.message ? `<div class="bloc"><h4>Le message prêt à envoyer</h4>${p.accroche ? `<p class="sous" style="margin-bottom:8px">Objet : ${esc(p.accroche)}</p>` : ""}<div class="message-pret">${esc(p.message)}</div>
       <div class="liens" style="margin-top:10px"><button class="bouton petit clair" data-action="copier" data-texte="${esc(p.message)}">${I.copier.replace("<svg", '<svg width="16" height="16"')} Copier</button>${liens.map(([href, nom]) => `<a class="bouton petit clair" href="${esc(lienSur(href))}" target="_blank" rel="noopener">${nom}</a>`).join("")}</div></div>` : ""}

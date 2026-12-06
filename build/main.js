@@ -216,7 +216,7 @@ Martin & Nino`,Relance:"",Site:"https://exemple.fr","Google Maps":"https://maps.
       <div class="bloc"><h4>Leur site aujourd'hui</h4><p>${s(e.siteActuel||"\u2014")}</p>${e.avisGoogle?`<p class="sous" style="margin-top:6px">${s(e.avisGoogle)} sur Google</p>`:""}</div>
     </div>
     <div class="bloc"><h4>Comment l'aborder</h4><p>${s(e.angle)}</p>
-      <div class="puces" style="margin-top:10px">${e.canal?`<span class="puce lilas">${s(e.canal)}</span>`:""}${e.quand?`<span class="puce">\u{1F550} ${s(e.quand)}</span>`:""}${e.dirigeant?`<span class="puce">\u{1F464} ${s(e.dirigeant)}</span>`:""}</div>
+      ${e.canal||e.quand||e.dirigeant?`<div class="infos-abord">${e.canal?`<div class="lilas"><span>\u{1F4E8}</span><span>${s(e.canal)}</span></div>`:""}${e.quand?`<div><span>\u{1F550}</span><span>${s(e.quand)}</span></div>`:""}${e.dirigeant?`<div><span>\u{1F464}</span><span>${s(e.dirigeant)}</span></div>`:""}</div>`:""}
     </div>
     ${e.message?`<div class="bloc"><h4>Le message pr\xEAt \xE0 envoyer</h4>${e.accroche?`<p class="sous" style="margin-bottom:8px">Objet : ${s(e.accroche)}</p>`:""}<div class="message-pret">${s(e.message)}</div>
       <div class="liens" style="margin-top:10px"><button class="bouton petit clair" data-action="copier" data-texte="${s(e.message)}">${S.copier.replace("<svg",'<svg width="16" height="16"')} Copier</button>${a.map(([o,i])=>`<a class="bouton petit clair" href="${s(J(o))}" target="_blank" rel="noopener">${i}</a>`).join("")}</div></div>`:""}

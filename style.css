@@ -134,6 +134,13 @@ h2.section b { font-weight: 700; }
 .puce.rouge { background: var(--rouge-pale); color: #b42630; }
 .puce.jaune { background: var(--jaune-pale); color: #8a6a00; }
 .puces { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Une étiquette trop longue (texte écrit par l'agent) passe à la ligne au lieu de sortir de la carte. */
+.puces .puce { max-width: 100%; height: auto; min-height: 30px; padding: 6px 12px; line-height: 1.3; border-radius: 15px; white-space: normal; overflow-wrap: anywhere; }
+/* Comment l'aborder : canal, moment, dirigeant, en lignes qui passent à la ligne. */
+.infos-abord { display: grid; gap: 6px; margin-top: 12px; }
+.infos-abord > div { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; border-radius: 14px; background: #f4f4f7; color: var(--doux); font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.infos-abord > div.lilas { background: var(--lilas-pale); color: #5b49d6; }
+.infos-abord > div > span:first-child { flex: none; }
 
 .choix { display: flex; gap: 6px; flex-wrap: wrap; }
 .choix button {
@@ -395,7 +402,7 @@ h2.section b { font-weight: 700; }
 @keyframes fondu { from { opacity: 0; } }
 .feuille {
   position: fixed; z-index: 41; left: 50%; bottom: 0; transform: translateX(-50%);
-  width: min(760px, 100%); max-height: 92vh; overflow-y: auto; background: var(--fond);
+  width: min(760px, 100%); max-height: 92vh; overflow-y: auto; overflow-x: hidden; background: var(--fond);
   border-radius: 32px 32px 0 0; padding: 10px 22px max(28px, env(safe-area-inset-bottom));
   box-shadow: 0 -20px 60px -20px rgba(0, 0, 0, 0.3);
   animation: monte 0.38s cubic-bezier(0.2, 1, 0.3, 1) both;
@@ -408,12 +415,12 @@ h2.section b { font-weight: 700; }
 .feuille h3 { font-size: 24px; letter-spacing: -0.025em; margin: 0; line-height: 1.15; }
 .bloc { background: #fff; border-radius: var(--rayon-m); padding: 16px 18px; margin-bottom: 12px; }
 .bloc h4 { margin: 0 0 8px; font-size: 11.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--pale); font-weight: 600; }
-.bloc p { margin: 0; white-space: pre-line; }
+.bloc p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 .bloc + .bloc { margin-top: 0; }
 .deux-blocs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 600px) { .deux-blocs { grid-template-columns: 1fr; } }
 .deux-blocs .bloc { margin-bottom: 0; }
-.message-pret { background: #f7f7fa; border-radius: var(--rayon-s); padding: 14px; white-space: pre-line; font-size: 14.5px; }
+.message-pret { background: #f7f7fa; border-radius: var(--rayon-s); padding: 14px; white-space: pre-line; font-size: 14.5px; overflow-wrap: anywhere; }
 .liens { display: flex; gap: 8px; flex-wrap: wrap; }
 .champ { width: 100%; border: 0; background: #f4f4f7; border-radius: var(--rayon-s); padding: 12px 14px; outline: none; font-size: 15px; }
 .champ:focus { box-shadow: 0 0 0 2px var(--bleu-pale), inset 0 0 0 1px var(--bleu); }

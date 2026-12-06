@@ -1,8 +1,8 @@
 // Les écrans de l'app, en HTML. Tout texte venu du tableau passe par esc().
 
 import { estInstallee, estIOS, estMobile, peutColler } from "./appareil.js"
-import { aNoter, chiffresSuivi, COLONNES_SUIVI, compteAvis, duo, energie, gouts, journalDuJour, prochaineTournee, relanceDue, trierProspects, valeurProspect, versKm, VILLES } from "./calculs.js"
-import { dateCourte, dateLongue, dollars, esc, euros, ilYa, lienSur, pluriel } from "./outils.js"
+import { aNoter, chiffresSuivi, COLONNES_SUIVI, compteAvis, duo, energie, gouts, journalDuJour, prochaineTournee, quandRappel, rangerRappels, rappelsDus, relanceDue, trierProspects, valeurProspect, versKm, VILLES } from "./calculs.js"
+import { dateAvecAnnee, dateCourte, dateLongue, dollars, esc, escLiens, euros, ilYa, lienSur, plusJours, pluriel } from "./outils.js"
 
 // ─── Icônes ──────────────────────────────────────────────────────────────────
 
@@ -12,6 +12,7 @@ export const I = {
   prospects: svg('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'),
   suivi: svg('<rect x="3" y="4" width="5" height="16" rx="2"/><rect x="10" y="4" width="5" height="11" rx="2"/><rect x="17" y="4" width="4" height="7" rx="2"/>'),
   agent: svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/>'),
+  rappels: svg('<path d="M6 9a6 6 0 0 1 12 0c0 6.5 2.5 8 2.5 8h-17S6 15.5 6 9z"/><path d="M10.2 20.5a2 2 0 0 0 3.6 0"/>'),
   rafraichir: svg('<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>'),
   fermer: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
   coche: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3"'),
@@ -51,12 +52,14 @@ export function barre(s) {
 
 export function nav(s) {
   const n = s.donnees ? aNoter(s.donnees.prospects).length : 0
+  const r = s.donnees ? rappelsDus(s.donnees.rappels, s.aujourdhui).length : 0
   const b = (vue, icone, libelle, badge = "") =>
     `<button data-action="vue" data-valeur="${vue}" class="${s.vue === vue ? "actif" : ""}">${icone}<span class="libelle">${libelle}</span>${badge}</button>`
   return `<nav class="nav">
     ${b("aujourdhui", I.jour, "Aujourd'hui")}
     ${b("prospects", I.prospects, "Prospects", n ? `<span class="badge">${n}</span>` : "")}
     ${b("suivi", I.suivi, "Suivi")}
+    ${b("rappels", I.rappels, "Rappels", r ? `<span class="badge">${r}</span>` : "")}
     ${b("agent", I.agent, "Agent")}
   </nav>`
 }
@@ -255,6 +258,17 @@ function carteInstaller(s) {
   </div>`
 }
 
+/** Les rappels à ne pas oublier (en retard ou bientôt), en haut d'Aujourd'hui : seulement s'il y en a. */
+function carteRappelsDuJour(s) {
+  const dus = rappelsDus(s.donnees.rappels, s.aujourdhui)
+  if (!dus.length) return ""
+  return `<div class="carte rappels-jour">
+    <div class="surtitre">À ne pas oublier <span>${pluriel(dus.length, "rappel")}</span></div>
+    ${dus.slice(0, 3).map((r) => `<div class="rappel-court"><span class="rappel-titre">${esc(r.titre)}</span><span class="puce ${r.dans < 0 ? "rouge" : "orange"}">${esc(quandRappel(r.dans))}</span></div>`).join("")}
+    <button class="bouton petit clair" style="margin-top:12px" data-action="vue" data-valeur="rappels">${dus.length > 3 ? `Voir les ${dus.length} rappels` : "Voir les rappels"}</button>
+  </div>`
+}
+
 export function vueAujourdhui(s) {
   const j = journalDuJour(s.donnees.journal, s.aujourdhui)
   const n = j?.prospects?.length || 0
@@ -274,6 +288,7 @@ export function vueAujourdhui(s) {
       </div>
     </div>
     <div class="col-5 pile">
+      ${carteRappelsDuJour(s)}
       ${carteEnergie(s)}
       ${carteSemaine(s)}
       ${carteCoupDeCoeur(s)}
@@ -350,6 +365,68 @@ export function vueSuivi(s) {
       <div class="carte col-12"><div class="surtitre">Vous deux</div><div class="duo">${dc("Martin")}${dc("Nino")}</div></div>
       <div class="col-12"><div class="colonnes">${COLONNES_SUIVI.map(colonne).join("")}</div>
         ${perdus.length ? `<p class="sous" style="margin:10px 6px">Perdus ou à ne plus contacter : ${perdus.map((p) => `<a href="#" data-action="fiche" data-id="${esc(p.id)}">${esc(p.nom)}</a>`).join(", ")}</p>` : ""}
+      </div>
+    </div>`
+}
+
+// ─── Rappels : échéances notées à deux, rappelées par l'agent ────────────────
+
+function ligneRappel(r, s) {
+  const fait = Boolean(r.faitLe)
+  const debut = plusJours(r.echeance, -r.prevenir)
+  const puce = fait ? "" : `<span class="puce ${r.dans < 0 ? "rouge" : r.alerte ? "orange" : ""}">${esc(quandRappel(r.dans))}</span>`
+  const quand = fait
+    ? `Fait ${esc(ilYa(r.faitLe, s.aujourdhui))} · échéance ${esc(dateAvecAnnee(r.echeance, s.aujourdhui))}`
+    : `Échéance ${esc(dateAvecAnnee(r.echeance, s.aujourdhui))} · ${r.alerte ? "dans l'e-mail du matin" : `dans l'e-mail à partir du ${esc(dateAvecAnnee(debut, s.aujourdhui))}`}`
+  return `<div class="rappel ${fait ? "fait" : ""} ${s.rappelEdite === r.id ? "edite" : ""}">
+    <button class="case" data-action="rappel-fait" data-id="${esc(r.id)}" aria-label="${fait ? "Pas encore fait" : "Fait"}" title="${fait ? "Décocher" : "C'est fait"}">${I.coche}</button>
+    <div class="rappel-corps">
+      <div class="rappel-haut"><span class="rappel-titre">${esc(r.titre)}</span>${puce}</div>
+      <div class="rappel-meta">${quand}</div>
+      ${r.note && !fait ? `<div class="rappel-note">${escLiens(r.note)}</div>` : ""}
+      ${fait ? "" : `<div class="rappel-boutons"><button class="puce" data-action="rappel-modifier" data-id="${esc(r.id)}">Modifier</button></div>`}
+    </div>
+  </div>`
+}
+
+function formulaireRappel(s) {
+  const b = s.brouillonRappel
+  const edition = Boolean(s.rappelEdite)
+  return `<div class="carte" id="formulaire-rappel">
+    <div class="surtitre">${edition ? "Modifier le rappel" : "Nouveau rappel"}</div>
+    <label class="etiquette" for="rappel-titre">Quoi</label>
+    <input class="champ" id="rappel-titre" data-rappel="titre" maxlength="200" placeholder="Ex. Renouveler le nom de domaine d'un client" value="${esc(b.titre)}">
+    <div class="deux-champs">
+      <div><label class="etiquette" for="rappel-echeance">Échéance</label>
+        <input class="champ" id="rappel-echeance" data-rappel="echeance" type="date" value="${esc(b.echeance)}"></div>
+      <div><label class="etiquette" for="rappel-prevenir">Prévenir</label>
+        <div class="champ-unite"><input class="champ" id="rappel-prevenir" data-rappel="prevenir" type="number" min="0" max="365" step="1" inputmode="numeric" value="${esc(b.prevenir)}"><span>jours avant</span></div></div>
+    </div>
+    <label class="etiquette" for="rappel-note">Note <span>facultative</span></label>
+    <textarea class="champ" id="rappel-note" data-rappel="note" maxlength="2000" placeholder="Où le faire, qui contacter, ce qu'il faut savoir…">${esc(b.note)}</textarea>
+    <div class="rappel-actions">
+      <button class="bouton petit" data-action="rappel-enregistrer">${edition ? "Enregistrer" : "Ajouter le rappel"}</button>
+      ${edition ? `<button class="bouton petit clair" data-action="rappel-annuler">Annuler</button><button class="lien-supprimer" data-action="rappel-supprimer" data-id="${esc(s.rappelEdite)}">Supprimer</button>` : ""}
+    </div>
+  </div>`
+}
+
+export function vueRappels(s) {
+  const { retard, aVenir, faits } = rangerRappels(s.donnees.rappels, s.aujourdhui)
+  const groupe = (titre, liste, compte, vide) =>
+    `<div class="carte"><div class="surtitre">${titre}<span>${compte}</span></div>${liste.length ? liste.map((r) => ligneRappel(r, s)).join("") : `<p class="vide">${vide}</p>`}</div>`
+  return `<div class="titre-rappels"><h2 class="section">Les <b>rappels</b></h2><button class="bouton petit clair vers-formulaire" data-action="rappel-nouveau">+ Nouveau</button></div>
+    <div class="grille">
+      <div class="col-7 pile">
+        ${retard.length ? groupe("En retard", retard, pluriel(retard.length, "rappel"), "") : ""}
+        ${groupe("À venir", aVenir, aVenir.length ? pluriel(aVenir.length, "rappel") : "", "Rien de prévu. Notez ici les renouvellements, expirations et relances à ne pas rater.")}
+        ${faits.length ? groupe("Faits", faits.slice(0, 10), faits.length > 10 ? `10 derniers sur ${faits.length}` : pluriel(faits.length, "rappel"), "") : ""}
+      </div>
+      <div class="col-5 pile">
+        ${formulaireRappel(s)}
+        <div class="carte"><div class="surtitre">Comment ça marche</div>
+          <p class="sous">Chaque matin de semaine, l'agent met en tête de son e-mail les rappels en retard et ceux dont l'échéance approche (selon le nombre de jours choisi). Le vendredi, il prévient aussi de ce qui tombe le week-end. Un rappel revient chaque matin jusqu'à ce que vous le cochiez.</p>
+        </div>
       </div>
     </div>`
 }

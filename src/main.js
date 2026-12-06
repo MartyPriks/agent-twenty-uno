@@ -3,7 +3,7 @@
 import * as api from "./api.js"
 import { etatAgent, energie, PHRASES_CLIC, phraseAgent, prochaineTournee } from "./calculs.js"
 import { maintenantParis } from "./outils.js"
-import { barre, nav, vueAgent, vueAujourdhui, vueBienvenue, vueErreur, vueFiche, vueProspects, vueSuivi } from "./vues.js"
+import { barre, nav, vueAgent, vueAujourdhui, vueBienvenue, vueErreur, vueFiche, vueProspects, vueRappels, vueSuivi } from "./vues.js"
 
 const s = {
   vue: localStorage.getItem("agent-vue") || "aujourdhui",
@@ -22,7 +22,13 @@ const s = {
   jourSemaine: 1,
   dernierJour: "",
   peutInstaller: false,
+  // Rappels : celui qu'on modifie (null = nouveau), et ce qui est tapé dans le formulaire (gardé si l'écran se redessine).
+  rappelEdite: null,
+  brouillonRappel: { titre: "", echeance: "", prevenir: 7, note: "" },
+  rappelEnCours: false,
 }
+
+const BROUILLON_VIDE = { titre: "", echeance: "", prevenir: 7, note: "" }
 
 let mascotte = null
 let invitation = null // l'invitation à installer l'app (Chrome sur Android)
@@ -52,7 +58,7 @@ function rendre() {
     racine.innerHTML = `${barre(s)}${s.erreur ? vueErreur(s.erreur) : ""}<div class="grille"><div class="col-7 squelette" style="height:520px"></div><div class="col-5 pile"><div class="squelette" style="height:180px"></div><div class="squelette" style="height:180px"></div></div></div>`
     $("#nav").innerHTML = nav(s)
   } else {
-    const vues = { aujourdhui: vueAujourdhui, prospects: vueProspects, suivi: vueSuivi, agent: vueAgent }
+    const vues = { aujourdhui: vueAujourdhui, prospects: vueProspects, suivi: vueSuivi, rappels: vueRappels, agent: vueAgent }
     racine.innerHTML = `${barre(s)}${s.erreur ? vueErreur(s.erreur) : ""}${(vues[s.vue] || vueAujourdhui)(s)}`
     $("#nav").innerHTML = nav(s)
   }
@@ -271,6 +277,78 @@ const actions = {
       toast(`Impossible : ${e.message}`)
     }
   },
+  async "rappel-fait"(el) {
+    const r = s.donnees.rappels.find((x) => x.id === el.dataset.id)
+    if (!r) return
+    const avant = r.faitLe
+    r.faitLe = avant ? "" : s.aujourdhui
+    rendre()
+    if (r.faitLe) {
+      toast("✅ Fait ! Il ne reviendra plus dans l'e-mail.")
+      mascotte?.saute(0.7)
+    }
+    try {
+      s.donnees.rappels = await api.cocherRappel(r.id, Boolean(r.faitLe))
+      rendre()
+    } catch (e) {
+      r.faitLe = avant
+      rendre()
+      toast(`Pas enregistré : ${e.message}`)
+    }
+  },
+  "rappel-modifier"(el) {
+    const r = s.donnees.rappels.find((x) => x.id === el.dataset.id)
+    if (!r) return
+    s.rappelEdite = r.id
+    s.brouillonRappel = { titre: r.titre, echeance: r.echeance, prevenir: r.prevenir, note: r.note }
+    rendre()
+    $("#formulaire-rappel")?.scrollIntoView({ behavior: "smooth", block: "start" })
+    $("#rappel-titre")?.focus({ preventScroll: true })
+  },
+  "rappel-nouveau"() {
+    $("#formulaire-rappel")?.scrollIntoView({ behavior: "smooth", block: "start" })
+    $("#rappel-titre")?.focus({ preventScroll: true })
+  },
+  "rappel-annuler"() {
+    s.rappelEdite = null
+    s.brouillonRappel = { ...BROUILLON_VIDE }
+    rendre()
+  },
+  async "rappel-enregistrer"() {
+    if (s.rappelEnCours) return
+    const b = s.brouillonRappel
+    const titre = b.titre.trim()
+    if (!titre) return toast("Écris d'abord ce qu'il ne faut pas oublier")
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(b.echeance)) return toast("Choisis la date d'échéance")
+    const prevenir = Math.max(0, Math.min(365, Math.round(Number(b.prevenir) || 0)))
+    const edition = Boolean(s.rappelEdite)
+    s.rappelEnCours = true
+    try {
+      s.donnees.rappels = await api.enregistrerRappel({ id: s.rappelEdite, titre, echeance: b.echeance, prevenir, note: b.note.trim() }, s.moi)
+      s.rappelEdite = null
+      s.brouillonRappel = { ...BROUILLON_VIDE }
+      rendre()
+      toast(edition ? "Rappel modifié" : "🔔 Rappel ajouté. L'agent s'en chargera.")
+      if (!edition) mascotte?.saute(0.6)
+    } catch (e) {
+      toast(`Pas enregistré : ${e.message}`)
+    } finally {
+      s.rappelEnCours = false
+    }
+  },
+  async "rappel-supprimer"(el) {
+    const r = s.donnees.rappels.find((x) => x.id === el.dataset.id)
+    if (!r || !confirm(`Supprimer le rappel « ${r.titre} » ?`)) return
+    try {
+      s.donnees.rappels = await api.supprimerRappel(r.id)
+      s.rappelEdite = null
+      s.brouillonRappel = { ...BROUILLON_VIDE }
+      rendre()
+      toast("Rappel supprimé")
+    } catch (e) {
+      toast(`Impossible : ${e.message}`)
+    }
+  },
   journal(el) {
     s.journalOuvert = s.journalOuvert === el.dataset.valeur ? null : el.dataset.valeur
     rendre()
@@ -367,8 +445,18 @@ document.addEventListener(
   true,
 )
 
+// Le formulaire des rappels : ce qui est tapé est gardé dans l'état.
+document.addEventListener("input", (e) => {
+  const champ = e.target.dataset?.rappel
+  if (champ) s.brouillonRappel[champ] = e.target.value
+})
+
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && s.fiche) actions.fermer()
+  if (e.key === "Enter" && e.target.matches?.("input[data-rappel]")) {
+    e.preventDefault()
+    actions["rappel-enregistrer"]()
+  }
   if (e.key === "Enter" && !e.shiftKey && e.target.id === "champ-consigne") {
     e.preventDefault()
     actions.consigne()

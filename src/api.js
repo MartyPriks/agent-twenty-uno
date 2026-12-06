@@ -102,6 +102,27 @@ function versConsigne(c) {
   return { id: t(c["ID"]), date: t(c["Date"]), auteur: t(c["Auteur"]), texte: t(c["Texte"]), statut: t(c["Statut"]) || "Active", lueLe: t(c["Lue le"]), reponse: t(c["Réponse"]) }
 }
 
+// « 2027-03-06 », « 2027-03-06 00:00 » ou « 06/03/2027 » (saisi à la main dans le tableau) → « 2027-03-06 ».
+function jourIso(v) {
+  const iso = /^(\d{4}-\d{2}-\d{2})/.exec(v)
+  if (iso) return iso[1]
+  const fr = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v)
+  return fr ? `${fr[3]}-${fr[2].padStart(2, "0")}-${fr[1].padStart(2, "0")}` : ""
+}
+
+function versRappel(r) {
+  return {
+    id: t(r["ID"]),
+    titre: t(r["Titre"]),
+    echeance: jourIso(t(r["Échéance"])),
+    prevenir: Math.max(0, Math.round(Number(r["Prévenir (jours avant)"]) || 0)),
+    note: t(r["Note"]),
+    faitLe: jourIso(t(r["Fait le"])),
+    auteur: t(r["Auteur"]),
+  }
+}
+const versRappels = (liste) => (liste || []).map(versRappel).filter((r) => r.id && r.titre && r.echeance)
+
 export async function charger() {
   const r = await appeler("app_lire")
   return {
@@ -109,6 +130,7 @@ export async function charger() {
     todo: r.todo || null,
     journal: (r.journal || []).filter((j) => j && j.date).sort((a, b) => (a.date < b.date ? -1 : 1)),
     consignes: (r.consignes || []).map(versConsigne).filter((c) => c.id),
+    rappels: versRappels(r.rappels),
     reglages: r.reglages || { credits: 20, depuis: "2026-12-04" },
   }
 }
@@ -127,3 +149,9 @@ export const cocherTache = (index, fait) => appeler("app_fait", { index, fait })
 export const ajouterConsigne = async (texte, auteur) => (await appeler("app_consigne", { texte, auteur })).consignes.map(versConsigne)
 export const retirerConsigne = async (id) => (await appeler("app_consigne_retirer", { id })).consignes.map(versConsigne)
 export const recharger = async (credits) => (await appeler("app_credits", { credits })).reglages
+
+/** Ajoute un rappel (sans id) ou modifie celui qui a cet id ; renvoie tous les rappels. */
+export const enregistrerRappel = async ({ id, titre, echeance, prevenir, note }, auteur) =>
+  versRappels((await appeler("app_rappel", { id: id || "", titre, echeance, prevenir, note, auteur })).rappels)
+export const cocherRappel = async (id, fait) => versRappels((await appeler("app_rappel_fait", { id, fait })).rappels)
+export const supprimerRappel = async (id) => versRappels((await appeler("app_rappel_supprimer", { id })).rappels)

@@ -82,12 +82,34 @@ const todo = {
   ],
 }
 
+const rappels = [
+  { "ID": "r1", "Titre": "Renouveler le nom de domaine de Galet Doux", "Échéance": jour(-2), "Prévenir (jours avant)": 14, "Note": "Chez le registraire du client : vérifier que le renouvellement automatique est bien actif.", "Fait le": "", "Créé le": `${jour(-40)} 10:12`, "Auteur": "Nino" },
+  { "ID": "r2", "Titre": "Envoyer la facture de solde à Bol Lunaire", "Échéance": jour(4), "Prévenir (jours avant)": 7, "Note": "", "Fait le": "", "Créé le": `${jour(-6)} 17:30`, "Auteur": "Martin" },
+  { "ID": "r3", "Titre": "Renouveler le jeton d'accès GitHub", "Échéance": jour(90), "Prévenir (jours avant)": 10, "Note": "Le régénérer sur https://github.com/settings/tokens avec la même note et le même droit.", "Fait le": "", "Créé le": `${jour(0)} 11:02`, "Auteur": "Martin" },
+  { "ID": "r4", "Titre": "Payer l'hébergement du site de Fleurs de Minuit", "Échéance": jour(-12), "Prévenir (jours avant)": 7, "Note": "", "Fait le": jour(-13), "Créé le": `${jour(-30)} 09:40`, "Auteur": "Martin" },
+]
+
 let reglages = { credits: 19.3, depuis: jour(-9) }
 
 export const demo = {
   async appeler(action, d) {
     await new Promise((r) => setTimeout(r, 250))
-    if (action === "app_lire") return { ok: true, prospects: structuredClone(prospects), todo: structuredClone(todo), journal: structuredClone(journal), consignes: structuredClone(consignes), reglages }
+    if (action === "app_lire") return { ok: true, prospects: structuredClone(prospects), todo: structuredClone(todo), journal: structuredClone(journal), consignes: structuredClone(consignes), rappels: structuredClone(rappels), reglages }
+    if (action === "app_rappel") {
+      if (!d.titre || !/^\d{4}-\d{2}-\d{2}$/.test(d.echeance)) return { ok: false, erreur: "titre ou date manquant" }
+      const valeurs = { "Titre": d.titre, "Échéance": d.echeance, "Prévenir (jours avant)": d.prevenir, "Note": d.note }
+      if (d.id) Object.assign(rappels.find((r) => r.ID === d.id), valeurs)
+      else rappels.push({ "ID": "r" + Date.now(), ...valeurs, "Fait le": "", "Créé le": jour(0), "Auteur": d.auteur })
+      return { ok: true, rappels: structuredClone(rappels) }
+    }
+    if (action === "app_rappel_fait") {
+      rappels.find((r) => r.ID === d.id)["Fait le"] = d.fait ? jour(0) : ""
+      return { ok: true, rappels: structuredClone(rappels) }
+    }
+    if (action === "app_rappel_supprimer") {
+      rappels.splice(rappels.findIndex((r) => r.ID === d.id), 1)
+      return { ok: true, rappels: structuredClone(rappels) }
+    }
     if (action === "app_noter") {
       const p = prospects.find((x) => x.ID === d.id)
       Object.assign(p, d.valeurs)

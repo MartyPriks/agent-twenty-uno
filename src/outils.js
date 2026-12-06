@@ -36,6 +36,26 @@ export function dateCourte(iso) {
   if (!iso) return ""
   return new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(depuisIso(iso))
 }
+/** « ven. 6 mars », avec l'année si ce n'est pas celle de `aujourdhui`. */
+export function dateAvecAnnee(iso, aujourdhui) {
+  const annee = String(iso).slice(0, 4) !== String(aujourdhui).slice(0, 4)
+  return new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short", ...(annee ? { year: "numeric" } : {}), timeZone: "UTC" }).format(depuisIso(iso))
+}
+
+/** « aaaa-mm-jj » décalé de n jours. */
+export function plusJours(iso, n) {
+  const d = depuisIso(iso)
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+
+/** Texte sûr, avec les adresses http(s) rendues cliquables. */
+export const escLiens = (v) =>
+  String(v ?? "")
+    .split(/(https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?)])/)
+    .map((x, i) => (i % 2 ? `<a href="${esc(x)}" target="_blank" rel="noopener">${esc(x)}</a>` : esc(x)))
+    .join("")
+
 export function dateLongue(iso) {
   return new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(depuisIso(iso))
 }

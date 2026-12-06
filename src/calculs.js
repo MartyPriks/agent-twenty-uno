@@ -159,3 +159,30 @@ export function trierProspects(liste) {
 export function relanceDue(p, aujourdhui) {
   return ["Contacté", "Relancé"].includes(p.statut) && p.relanceLe && ecartJours(p.relanceLe, aujourdhui) >= 0
 }
+
+// ─── Rappels ─────────────────────────────────────────────────────────────────
+
+/** Les rappels, rangés : en retard, à venir (par date), faits (les plus récents d'abord). `dans` = jours avant l'échéance. */
+export function rangerRappels(rappels, aujourdhui) {
+  const avecDelai = (rappels || []).map((r) => ({ ...r, dans: ecartJours(aujourdhui, r.echeance), alerte: !r.faitLe && ecartJours(aujourdhui, r.echeance) <= r.prevenir }))
+  const parDate = (a, b) => (a.echeance < b.echeance ? -1 : a.echeance > b.echeance ? 1 : 0)
+  return {
+    retard: avecDelai.filter((r) => !r.faitLe && r.dans < 0).sort(parDate),
+    aVenir: avecDelai.filter((r) => !r.faitLe && r.dans >= 0).sort(parDate),
+    faits: avecDelai.filter((r) => r.faitLe).sort((a, b) => (a.faitLe < b.faitLe ? 1 : -1)),
+  }
+}
+
+/** Les rappels que l'agent met dans l'e-mail du matin : en retard, ou à moins de « prévenir » jours. */
+export const rappelsDus = (rappels, aujourdhui) => {
+  const r = rangerRappels(rappels, aujourdhui)
+  return [...r.retard, ...r.aVenir.filter((x) => x.alerte)]
+}
+
+/** « en retard de 2 jours », « aujourd'hui », « demain », « dans 6 jours ». */
+export function quandRappel(dans) {
+  if (dans < 0) return `en retard de ${-dans} jour${dans < -1 ? "s" : ""}`
+  if (dans === 0) return "aujourd'hui"
+  if (dans === 1) return "demain"
+  return `dans ${dans} jours`
+}

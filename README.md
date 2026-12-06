@@ -1,6 +1,6 @@
 # L'app de l'agent · Twenty Uno
 
-Petite app web, à installer sur l'écran d'accueil, qui montre ce que fait l'agent de prospection de Twenty Uno : le journal de chaque matin, les prospects à noter d'un geste, le suivi à deux et un fil pour écrire des consignes à l'agent.
+Petite app web, à installer sur l'écran d'accueil, qui montre ce que fait l'agent de prospection de Twenty Uno : le journal de chaque matin, les prospects à noter d'un geste, le suivi à deux, un fil pour écrire des consignes à l'agent, et les rappels (renouvellements, expirations, relances) que l'agent met en tête de son e-mail du matin.
 
 - **Aucune donnée ici.** Les prospects restent dans le tableau Google de l'agent. L'app ne les affiche qu'avec une clé privée, transmise par un lien d'installation (jamais publié).
 - **Démo** avec des prospects inventés : ajoutez `?demo` à l'adresse.

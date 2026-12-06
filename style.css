@@ -176,10 +176,13 @@ h2.section b { font-weight: 700; }
 .nav button.actif { background: var(--encre); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15); }
 .nav .badge { min-width: 19px; height: 19px; border-radius: 10px; background: var(--orange); color: #fff; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; padding: 0 5px; }
 @media (max-width: 560px) {
-  .nav button { padding: 0 13px; }
+  .nav button { padding: 0 13px; position: relative; }
   .nav button span.libelle { display: none; }
   .nav button.actif span.libelle { display: inline; }
+  /* Cinq onglets sur un téléphone : la pastille se pose sur l'icône au lieu de prendre de la place. */
+  .nav .badge { position: absolute; top: 4px; left: 25px; min-width: 17px; height: 17px; font-size: 10px; padding: 0 4px; box-shadow: 0 0 0 2px #fff; }
 }
+@media (max-width: 380px) { .nav button { padding: 0 11px; } }
 
 /* ─── Avatars ────────────────────────────────────────────────────────────── */
 
@@ -458,3 +461,41 @@ textarea.champ { resize: vertical; min-height: 84px; }
 /* Guide d'installation */
 .astuce { background: linear-gradient(135deg, #f4f1ff 0%, #ffffff 70%); }
 .astuce-etapes { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14.5px; line-height: 1.45; }
+
+/* ─── Rappels ────────────────────────────────────────────────────────────── */
+
+.rappels-jour { background: linear-gradient(135deg, #fff3e8 0%, #ffffff 70%); }
+.rappel-court { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--ligne); }
+.rappel-court:first-of-type { border-top: 0; }
+.rappel-court .puce { flex: none; }
+
+.rappel { display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid var(--ligne); align-items: flex-start; }
+.surtitre + .rappel { border-top: 0; padding-top: 4px; }
+.rappel.fait .case { background: var(--vert); box-shadow: none; }
+.rappel.fait .case svg { opacity: 1; transform: none; }
+.rappel.fait .rappel-titre { text-decoration: line-through; color: var(--pale); }
+.rappel.edite { background: var(--bleu-pale); margin: 0 -12px; padding-left: 12px; padding-right: 12px; border-radius: var(--rayon-s); border-top-color: transparent; }
+.rappel-corps { flex: 1; min-width: 0; }
+.rappel-haut { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; }
+.rappel-haut .puce { flex: none; margin-top: -3px; }
+.rappel-haut .rappel-titre { flex: 1 1 190px; }
+.rappel-titre { font-weight: 600; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.titre-rappels { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.vers-formulaire { display: none; }
+@media (max-width: 920px) { .vers-formulaire { display: inline-flex; margin-bottom: 14px; } }
+.rappel-meta { color: var(--doux); font-size: 13px; margin-top: 3px; }
+.rappel-note { color: #3d3d45; font-size: 13.5px; margin-top: 8px; padding: 10px 12px; background: #f7f7fa; border-radius: var(--rayon-s); white-space: pre-line; overflow-wrap: anywhere; }
+.rappel-note a { color: var(--bleu); }
+.rappel-boutons { display: flex; gap: 6px; margin-top: 10px; }
+
+.etiquette { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
+.etiquette:first-of-type { margin-top: 0; }
+.etiquette span { font-weight: 400; color: var(--pale); }
+.deux-champs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+@media (max-width: 400px) { .deux-champs { grid-template-columns: 1fr; gap: 14px; } }
+.champ-unite { display: flex; align-items: center; gap: 8px; }
+.champ-unite .champ { width: 76px; flex: none; }
+.champ-unite span { color: var(--doux); font-size: 13.5px; white-space: nowrap; }
+input.champ[type="date"] { min-height: 46px; -webkit-appearance: none; appearance: none; }
+.rappel-actions { display: flex; align-items: center; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.lien-supprimer { margin-left: auto; color: var(--rouge); font-size: 13.5px; font-weight: 500; padding: 8px 4px; }

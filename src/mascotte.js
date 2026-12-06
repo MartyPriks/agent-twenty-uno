@@ -8,8 +8,8 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js"
 
 const HAUTEUR = 1.6
-/** Le modèle 3D à charger (ex. "mascotte.glb"). Tant qu'il n'y en a pas, la boule provisoire reste. */
-const MODELE = null
+/** Le modèle 3D à charger. S'il ne se charge pas, la boule provisoire le remplace. */
+const MODELE = "mascotte.glb"
 
 function texteRadial(stops, taille = 128) {
   const c = document.createElement("canvas")
@@ -135,8 +135,12 @@ export class Mascotte {
     this.ecrase.add(this.tete)
     this.scene.add(this.racine, ombre)
 
-    this.poserCorps(corpsProvisoire(this.matiere))
-    this.chargerModele()
+    // Le modèle d'abord ; la boule provisoire seulement s'il ne vient pas (on évite de voir l'une remplacer l'autre).
+    this.racine.visible = this.ombre.visible = false
+    this.chargerModele().then((ok) => {
+      if (!ok) this.poserCorps(corpsProvisoire(this.matiere))
+      this.racine.visible = this.ombre.visible = true
+    })
 
     this.ro = new ResizeObserver(() => this.redimensionner())
     this.ro.observe(this.hote)
@@ -213,13 +217,16 @@ export class Mascotte {
   }
 
   async chargerModele() {
-    if (!MODELE) return
+    if (!MODELE) return false
     try {
       const gltf = await new GLTFLoader().loadAsync(MODELE)
       const modele = gltf.scene
+      // Les couleurs de sommets du modèle (l'intérieur de la bouche) teintent la même matière velours.
+      const matiereTeintee = this.matiere.clone()
+      matiereTeintee.vertexColors = true
       modele.traverse((o) => {
         if (o.isMesh) {
-          o.material = this.matiere
+          o.material = o.geometry.attributes.color ? matiereTeintee : this.matiere
           o.geometry.computeVertexNormals()
         }
       })
@@ -241,8 +248,9 @@ export class Mascotte {
         if (reglages.rotationY) modele.rotation.y = reglages.rotationY
       } catch {}
       this.poserCorps(groupe)
+      return true
     } catch {
-      // Pas encore de modèle : la boule provisoire reste.
+      return false
     }
   }
 
@@ -312,7 +320,7 @@ export class Mascotte {
   }
 
   image() {
-    if (!this.pret || !this.visible || document.hidden || !this.hote.isConnected) {
+    if (!this.pret || !this.corps || !this.visible || document.hidden || !this.hote.isConnected) {
       this.horloge.getDelta()
       return
     }

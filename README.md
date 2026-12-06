@@ -13,4 +13,6 @@ npm run dev     # http://localhost:4620
 npm run build   # avant de publier : le dossier build/ est servi tel quel
 ```
 
-Crédits : [three.js](https://threejs.org) (licence MIT) pour la mascotte 3D.
+Crédits :
+- [three.js](https://threejs.org) (licence MIT) pour l'affichage 3D.
+- La mascotte est le modèle [« 3D Jelly Blob »](https://sketchfab.com/3d-models/3d-jelly-blob-735bc16dbf73482587223c41629a3265) de harish.monolith, sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Il a été modifié : allégé (18 000 faces au lieu de 300 000), intérieur de la bouche teinté, yeux et joues ajoutés par l'app (`mascotte.glb`, réglages dans `mascotte.json`).

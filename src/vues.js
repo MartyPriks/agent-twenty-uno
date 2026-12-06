@@ -424,6 +424,7 @@ function reglages(s) {
       <div style="display:flex;gap:8px"><input class="champ" id="champ-credits" type="number" min="0" step="0.01" placeholder="Solde en dollars, ex. 20" style="flex:1"><button class="bouton petit" data-action="credits">Enregistrer</button></div>
     </div>
     <button class="puce" data-action="deconnecter">Déconnecter cet appareil</button>
+    <p class="sous" style="margin-top:14px;font-size:12px">Mascotte : <a href="https://sketchfab.com/3d-models/3d-jelly-blob-735bc16dbf73482587223c41629a3265" target="_blank" rel="noopener">« 3D Jelly Blob »</a> de harish.monolith, sous licence <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Allégée, avec des yeux, des joues et une bouche ajoutés.</p>
   </div>`
 }
 

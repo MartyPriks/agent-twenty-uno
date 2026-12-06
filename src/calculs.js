@@ -18,6 +18,15 @@ export function journalDuJour(journal, aujourdhui) {
 }
 export const dernierJournal = (journal) => journal[journal.length - 1] || null
 
+/** Quand l'agent repart : « ce matin », « demain matin » ou « lundi matin » (il tourne du lundi au vendredi à 6 h 17). */
+export function prochaineTournee() {
+  const m = maintenantParis()
+  const avant = m.heure * 60 + m.minute < 6 * 60 + 17
+  if (m.jour >= 1 && m.jour <= 5 && avant) return "ce matin"
+  if (m.jour >= 1 && m.jour <= 4) return "demain matin"
+  return "lundi matin"
+}
+
 /** Les crédits Claude restants, d'après ce que l'agent a dépensé depuis la dernière recharge. */
 export function energie(journal, reglages) {
   const credits = Number(reglages?.credits) || 20
@@ -57,20 +66,20 @@ export function phraseAgent({ journal, energie: e, prospects, etat }) {
   if (duJour) {
     const n = duJour.prospects?.length || 0
     const meilleur = [...(duJour.prospects || [])].sort((a, b) => b.note - a.note)[0]
-    if (!n) return `J'ai regardé <b>${duJour.etapes?.trouves ?? 0} lieux</b> ce matin, mais aucun ne valait le coup. Je retente demain.`
+    if (!n) return `J'ai regardé <b>${duJour.etapes?.trouves ?? 0} lieux</b> ce matin, mais aucun ne valait le coup. Je retente ${prochaineTournee()}.`
     return `J'ai regardé <b>${duJour.etapes?.trouves ?? 0} lieux</b> ce matin et <b>${n}</b> m'ont plu. Mon préféré : <b>${meilleur.nom}</b> (${meilleur.note}/100).`
   }
   if (etat === "cherche") return "Je suis en pleine tournée… Revenez vers <b>7 h 30</b>, le récap sera prêt."
   const aNoter = prospects.filter((p) => p.statut === "À voir" && !p.avis).length
   if (m.jour === 0 || m.jour === 6) return `C'est le week-end, je recharge mes batteries. Retour <b>lundi à 6 h 17</b>.${aNoter ? ` Il reste ${aNoter} prospect${aNoter > 1 ? "s" : ""} à noter, si vous avez 5 minutes.` : ""}`
   if (etat === "dort") return "Zzz… Je repars à <b>6 h 17</b>."
-  return aNoter ? `Il reste <b>${aNoter} prospect${aNoter > 1 ? "s" : ""}</b> à noter. Chaque avis m'aide à mieux choisir.` : "Tout est noté, merci ! Je repars demain à <b>6 h 17</b>."
+  return aNoter ? `Il reste <b>${aNoter} prospect${aNoter > 1 ? "s" : ""}</b> à noter. Chaque avis m'aide à mieux choisir.` : `Tout est noté, merci ! Je repars ${prochaineTournee()} à <b>6 h 17</b>.`
 }
 
 export const PHRASES_CLIC = [
   "Hé, ça chatouille !",
   "Un « Top » sur un prospect, et je vous en trouve d'autres comme lui.",
-  "Écrivez-moi une consigne dans l'onglet Agent, je la lis demain matin.",
+  "Écrivez-moi une consigne dans l'onglet Agent, je la lis avant ma prochaine tournée.",
   "Je suis fait de velours et de bonnes intentions.",
   "Les « Pas pour nous » m'aident autant que les « Top ».",
   "Psst… Le meilleur moment pour passer voir un commerçant, c'est souvent en milieu d'après-midi.",

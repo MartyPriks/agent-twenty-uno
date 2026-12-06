@@ -1,7 +1,7 @@
 // L'app de l'agent de prospection Twenty Uno : état, affichage et actions.
 
 import * as api from "./api.js"
-import { etatAgent, energie, PHRASES_CLIC, phraseAgent } from "./calculs.js"
+import { etatAgent, energie, PHRASES_CLIC, phraseAgent, prochaineTournee } from "./calculs.js"
 import { maintenantParis } from "./outils.js"
 import { barre, nav, vueAgent, vueAujourdhui, vueBienvenue, vueErreur, vueFiche, vueProspects, vueSuivi } from "./vues.js"
 
@@ -168,7 +168,7 @@ const MOTS_AVIS = {
   Top: "🔥 Top ! L'agent en cherchera d'autres comme lui.",
   Bon: "👍 Noté, merci.",
   Bof: "😐 Noté. L'agent ajustera son tri.",
-  "Pas pour nous": "🙅 Compris, il en tiendra compte demain.",
+  "Pas pour nous": "🙅 Compris, il en tiendra compte à sa prochaine tournée.",
 }
 
 const actions = {
@@ -255,7 +255,7 @@ const actions = {
     try {
       s.donnees.consignes = await api.ajouterConsigne(texte, s.moi)
       rendre()
-      toast("💬 Envoyé. L'agent la lira demain matin.")
+      toast(`💬 Envoyé. L'agent la lira ${prochaineTournee()}.`)
       mascotte?.saute(0.6)
     } catch (e) {
       champ.value = texte

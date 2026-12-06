@@ -1,9 +1,7 @@
 // Les écrans de l'app, en HTML. Tout texte venu du tableau passe par esc().
 
 import { estInstallee, estIOS, estMobile, peutColler } from "./appareil.js"
-import {
-  aNoter, chiffresSuivi, COLONNES_SUIVI, compteAvis, duo, energie, gouts, journalDuJour, relanceDue, trierProspects, valeurProspect, versKm, VILLES,
-} from "./calculs.js"
+import { aNoter, chiffresSuivi, COLONNES_SUIVI, compteAvis, duo, energie, gouts, journalDuJour, prochaineTournee, relanceDue, trierProspects, valeurProspect, versKm, VILLES } from "./calculs.js"
 import { dateCourte, dateLongue, dollars, esc, euros, ilYa, lienSur, pluriel } from "./outils.js"
 
 // ─── Icônes ──────────────────────────────────────────────────────────────────
@@ -372,7 +370,7 @@ function fil(s) {
       const archivee = c.statut !== "Active"
       return `<div class="message ${classe} ${archivee ? "archivee" : ""}">${esc(c.texte)}${!archivee ? `<button class="retirer" data-action="consigne-retirer" data-id="${esc(c.id)}" title="Ne plus suivre cette consigne">✕</button>` : ""}</div>
       <div class="message-info droite">${esc(c.auteur || "")} · ${esc(dateCourte(c.date))} ${esc(c.date.slice(11, 16))}${archivee ? " · archivée" : ""}</div>
-      ${c.reponse ? `<div class="message agent">${esc(c.reponse)}</div><div class="message-info gauche">L'agent · ${esc(dateCourte(c.lueLe))}</div>` : c.lueLe ? `<div class="message-info gauche">✓ Lue par l'agent le ${esc(dateCourte(c.lueLe))}</div>` : !archivee ? `<div class="message-info gauche">L'agent la lira demain matin à 6 h 17</div>` : ""}`
+      ${c.reponse ? `<div class="message agent">${esc(c.reponse)}</div><div class="message-info gauche">L'agent · ${esc(dateCourte(c.lueLe))}</div>` : c.lueLe ? `<div class="message-info gauche">✓ Lue par l'agent le ${esc(dateCourte(c.lueLe))}</div>` : !archivee ? `<div class="message-info gauche">L'agent la lira ${prochaineTournee()} à 6 h 17</div>` : ""}`
     })
     .join("")
 }

@@ -12,8 +12,9 @@ export function versKm(lat, lng) {
   return { x: (lng - BASE.lng) * Math.cos((BASE.lat * Math.PI) / 180) * 111.32, y: (lat - BASE.lat) * 110.57 }
 }
 
+/** Le journal d'aujourd'hui (le dernier, si l'agent a tourné plusieurs fois dans la journée). */
 export function journalDuJour(journal, aujourdhui) {
-  return journal.find((j) => j.date === aujourdhui) || null
+  return journal.filter((j) => j.date === aujourdhui).pop() || null
 }
 export const dernierJournal = (journal) => journal[journal.length - 1] || null
 

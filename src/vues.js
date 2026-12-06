@@ -129,14 +129,14 @@ function carteMatin(s) {
   const j = journalDuJour(journal, s.aujourdhui) || journal[journal.length - 1]
   if (!j) {
     return `<div class="carte col-12"><div class="surtitre">Le matin de l'agent</div>
-      <div class="etapes">${["🔎", "✨", "🌐", "🧹", "🕵️", "⭐"].map((e, i) => `<div class="etape ${i === 5 ? "finale" : ""}"><div class="tuile t${i + 1}">${e}</div><div class="nombre">—</div><div class="libelle">${["Lieux trouvés", "Nouveaux", "Sites lus", "Triés par l'IA", "Enquêtes", "Retenus"][i]}</div></div>`).join("")}</div>
+      <div class="etapes">${["🔎", "✨", "🌐", "🧹", "🕵️", "⭐"].map((e, i) => `<div class="etape ${i === 5 ? "finale" : ""}"><div class="tuile t${i + 1}">${e}</div><div class="nombre">—</div><div class="libelle">${["Lieux trouvés", "À étudier", "Sites lus", "Triés par l'IA", "Enquêtes", "Retenus"][i]}</div></div>`).join("")}</div>
       <p class="vide">Le premier journal détaillé arrivera ici juste après la prochaine tournée de 6 h 17.</p></div>`
   }
   const e = j.etapes || {}
   const minutes = j.fin && j.debut ? Math.max(1, Math.round((new Date(j.fin) - new Date(j.debut)) / 60000)) : null
   const etapes = [
     ["🔎", e.trouves, "Lieux trouvés sur Google Maps"],
-    ["✨", e.nouveaux + (e.reserve || 0), "Jamais vus avant"],
+    ["✨", e.nouveaux + (e.reserve || 0), e.reserve ? `À étudier (dont ${e.reserve} gardés d'avant)` : "Nouveaux à étudier"],
     ["🌐", e.sitesLus, "Sites lus"],
     ["🧹", e.tries, "Triés par l'IA"],
     ["🕵️", e.enquetes, "Enquêtes poussées"],

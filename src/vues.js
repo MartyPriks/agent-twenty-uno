@@ -26,6 +26,7 @@ export const I = {
   retour: svg('<path d="M19 12H5M11 6l-6 6 6 6"/>'),
   epingle: svg('<path d="M9 3.5h6l-.8 6 3.3 3.5v1.5h-11V13l3.3-3.5zM12 14.5v6"/>'),
   corbeille: svg('<path d="M4.5 6.5h15M9.5 6.5V4h5v2.5M6.5 6.5l.8 13.5h9.4l.8-13.5M10 10.5v5.5M14 10.5v5.5"/>'),
+  crayon: svg('<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17zM14.5 7.5l3 3"/>'),
   copier: svg('<rect x="9" y="9" width="11" height="11" rx="3"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>'),
 }
 

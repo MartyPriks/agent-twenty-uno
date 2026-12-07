@@ -218,7 +218,10 @@ export function vueProjet(s) {
   const liens = E.liensDe(p)
   return `<button class="retour" data-action="vue" data-valeur="projets">${icone(I.retour)} Projets</button>
     <div class="carte projet-page">
-      <input class="titre-saisie" aria-label="Nom du projet" ${auto("projets", p, "nom", 'maxlength="120"')} value="${esc(p.nom)}">
+      <label class="titre-projet" title="Clique pour changer le nom du projet">
+        <input class="titre-saisie" aria-label="Nom du projet" ${auto("projets", p, "nom", 'maxlength="120" placeholder="Nom du projet" autocomplete="off" enterkeyhint="done"')} value="${esc(p.nom)}">
+        <span class="titre-crayon" aria-hidden="true">${icone(I.crayon, 16)}</span>
+      </label>
       ${a.total ? `${progres(a)}<p class="sous">${a.faites} tâches faites sur ${a.total}${a.encours ? ` · étape en cours : <b>${esc(a.encours.nom)}</b>` : ""}</p>` : ""}
       <div class="balle-ligne"><span class="etiquette">La balle est chez</span>${segment("projets", p, "balle", [["Martin", "Martin"], ["Nino", "Nino"], ["Client", "le client"]])}<span class="sous">${p.balleDepuis ? `depuis ${depuisBalle(p, s.aujourdhui) ? pluriel(depuisBalle(p, s.aujourdhui), "jour") : "aujourd'hui"}` : ""}</span></div>
     </div>

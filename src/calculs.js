@@ -34,7 +34,8 @@ export function energie(journal, reglages) {
   const depense = journal.filter((j) => j.date >= depuis).reduce((n, j) => n + (Number(j.usd) || 0), 0)
   const reste = Math.max(0, credits - depense)
   const recents = journal.slice(-10).map((j) => Number(j.usd) || 0).filter((x) => x > 0)
-  const parMatin = recents.length >= 3 ? recents.reduce((a, b) => a + b, 0) / recents.length : 0.7
+  // La valeur du milieu : une journée de tests ne fausse pas l'estimation.
+  const parMatin = recents.length >= 4 ? [...recents].sort((a, b) => a - b)[Math.floor(recents.length / 2)] : 1.3
   return { credits, depense, reste, pct: credits ? reste / credits : 0, parMatin, matins: Math.floor(reste / parMatin) }
 }
 
@@ -79,7 +80,7 @@ export function phraseAgent({ journal, energie: e, prospects, etat }) {
 export const PHRASES_CLIC = [
   "Hé, ça chatouille !",
   "Un « Top » sur un prospect, et je vous en trouve d'autres comme lui.",
-  "Écrivez-moi une consigne dans l'onglet Agent, je la lis avant ma prochaine tournée.",
+  "Écrivez-moi une consigne, je la lis avant ma prochaine tournée.",
   "Je suis fait de velours et de bonnes intentions.",
   "Les « Pas pour nous » m'aident autant que les « Top ».",
   "Psst… Le meilleur moment pour passer voir un commerçant, c'est souvent en milieu d'après-midi.",

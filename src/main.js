@@ -1,9 +1,14 @@
-// L'app de l'agent de prospection Twenty Uno : état, affichage et actions.
+// L'app de Twenty Uno : l'espace de travail à deux et l'agent de prospection. État, affichage et actions.
 
+import { actionsEspace } from "./actions-espace.js"
 import * as api from "./api.js"
+import { brancher, rejouer, nombreEnvois } from "./espace.js"
 import { etatAgent, energie, PHRASES_CLIC, phraseAgent, prochaineTournee } from "./calculs.js"
 import { maintenantParis } from "./outils.js"
-import { barre, nav, vueAgent, vueAujourdhui, vueBienvenue, vueErreur, vueFiche, vueProspects, vueRappels, vueSuivi } from "./vues.js"
+import { barre, etatEnvoi, lateral, nav, vueAgenda, vueAujourdhui, vueFeuille, vueNotes, vueProjet, vueProjets } from "./vues-espace.js"
+import { prospectDeTache, vueAgent, vueBienvenue, vueErreur, vueFiche, vueProspects } from "./vues.js"
+
+const VUES = { aujourdhui: vueAujourdhui, projets: vueProjets, projet: vueProjet, notes: vueNotes, agenda: vueAgenda, prospects: vueProspects, agent: vueAgent }
 
 const s = {
   vue: localStorage.getItem("agent-vue") || "aujourdhui",
@@ -15,6 +20,13 @@ const s = {
   donnees: null,
   erreur: "",
   fiche: null,
+  feuille: null, // ajouter, modifier, passer le relais, chercher
+  projet: localStorage.getItem("agent-projet") || "",
+  note: "",
+  notesProjet: "",
+  agendaVue: "semaine",
+  semaine: 0,
+  ouverts: {}, // ce qui est déplié
   journalOuvert: null,
   agent: { etat: "eveille", libelle: "" },
   phrase: "",
@@ -48,38 +60,96 @@ function calculer() {
   s.dernierJour = s.donnees.prospects.reduce((d, p) => (p.date > d ? p.date : d), "")
 }
 
-function rendre() {
+/** Ce qui est en train d'être tapé ne se perd pas quand l'écran se redessine. */
+function garderSaisie(hote) {
+  const actif = document.activeElement
+  const focus = actif?.id && hote.contains(actif) ? { id: actif.id, debut: actif.selectionStart, fin: actif.selectionEnd } : null
+  const saisies = [...hote.querySelectorAll("form[data-form] input[id], #champ-consigne, #champ-credits")].filter((c) => c.value && !c.dataset.ajout).map((c) => [c.id, c.value])
+  return () => {
+    for (const [id, valeur] of saisies) {
+      const c = document.getElementById(id)
+      if (c) c.value = valeur
+    }
+    const c = focus && document.getElementById(focus.id)
+    if (!c) return
+    c.focus({ preventScroll: true })
+    try {
+      if (focus.debut !== null && focus.debut !== undefined) c.setSelectionRange(focus.debut, focus.fin)
+    } catch {}
+  }
+}
+
+let dernierHtml = ""
+function rendre({ doux = false } = {}) {
+  attente = false
   calculer()
   const racine = $("#app")
-  if (!s.connecte || !s.moi) {
-    racine.innerHTML = vueBienvenue(s)
-    $("#nav").innerHTML = ""
-  } else if (!s.donnees) {
-    racine.innerHTML = `${barre(s)}${s.erreur ? vueErreur(s.erreur) : ""}<div class="grille"><div class="col-7 squelette" style="height:520px"></div><div class="col-5 pile"><div class="squelette" style="height:180px"></div><div class="squelette" style="height:180px"></div></div></div>`
-    $("#nav").innerHTML = nav(s)
-  } else {
-    const vues = { aujourdhui: vueAujourdhui, prospects: vueProspects, suivi: vueSuivi, rappels: vueRappels, agent: vueAgent }
-    racine.innerHTML = `${barre(s)}${s.erreur ? vueErreur(s.erreur) : ""}${(vues[s.vue] || vueAujourdhui)(s)}`
-    $("#nav").innerHTML = nav(s)
+  const pret = s.connecte && s.moi
+  if (doux && pret && s.donnees) {
+    // Rien n'a changé à l'écran : on n'y touche pas.
+    const html = `${s.erreur || ""}${(VUES[s.vue] || vueAujourdhui)(s)}${lateral(s)}`
+    if (html === dernierHtml) return
   }
+  const remettre = garderSaisie(racine)
+  document.body.classList.toggle("avec-menu", Boolean(pret))
+  if (!pret) racine.innerHTML = vueBienvenue(s)
+  else if (!s.donnees) racine.innerHTML = `${barre(s)}${s.erreur ? vueErreur(s.erreur) : ""}<div class="grille"><div class="col-7 squelette" style="height:420px"></div><div class="col-5 pile"><div class="squelette" style="height:200px"></div><div class="squelette" style="height:200px"></div></div></div>`
+  else racine.innerHTML = `${barre(s)}${s.erreur ? vueErreur(s.erreur) : ""}${(VUES[s.vue] || vueAujourdhui)(s)}`
+  dernierHtml = pret && s.donnees ? `${s.erreur || ""}${(VUES[s.vue] || vueAujourdhui)(s)}${lateral(s)}` : ""
+  $("#lateral").innerHTML = pret ? lateral(s) : ""
+  $("#nav").innerHTML = pret ? nav(s) : ""
+  remettre()
+  if (s.donnees && s.vue === "notes") espaceTravail.monterEditeur()
   rendreFiche()
   placerMascotte()
   const fil = $("#fil")
   if (fil) fil.scrollTop = fil.scrollHeight
 }
 
+/** Des nouvelles arrivent du tableau : on attend que la personne ait fini de taper pour redessiner. */
+let attente = false
+const saisit = () => document.activeElement?.matches?.("input, textarea, select, [contenteditable=true]")
+function rendreDoux() {
+  calculer()
+  afficherEnvoi()
+  if (s.vue === "notes" && s.note && s.donnees?.espace && espaceTravail.rafraichirNote()) return
+  if (saisit() || s.feuille || appui) attente = true
+  else rendre({ doux: true })
+}
+/** Redessiner pendant que le doigt appuie avalerait le clic : on attend qu'il soit relevé. */
+let appui = false
+const reprendre = () => setTimeout(() => attente && !saisit() && !s.feuille && !appui && rendre({ doux: true }), 200)
+document.addEventListener("pointerdown", () => (appui = true), true)
+for (const fin of ["pointerup", "pointercancel"]) document.addEventListener(fin, () => ((appui = false), reprendre()), true)
+addEventListener("blur", () => (appui = false))
+document.addEventListener("focusout", reprendre)
+
+let envoiVisible = 0
+function afficherEnvoi() {
+  // Un envoi normal prend une seconde ou deux : on ne le signale que s'il dure.
+  clearTimeout(envoiVisible)
+  envoiVisible = setTimeout(() => document.querySelectorAll(".js-envoi").forEach((x) => (x.innerHTML = etatEnvoi())), etatEnvoi() ? 4000 : 0)
+  if (s.vue === "notes") espaceTravail.etatNote()
+}
+
 function rendreFiche() {
   const hote = $("#fiche")
   const p = s.fiche && s.donnees?.prospects.find((x) => x.id === s.fiche)
-  if (!p) {
+  const contenu = p ? vueFiche(p, s) : s.feuille && s.donnees ? vueFeuille(s) : ""
+  if (!contenu) {
+    s.feuille = null
     hote.innerHTML = ""
     document.body.style.overflow = ""
     return
   }
-  const dejaOuverte = hote.querySelector(".feuille")
-  const defilement = dejaOuverte?.scrollTop ?? 0
-  hote.innerHTML = `<div class="voile" data-action="fermer"></div><div class="feuille" role="dialog" aria-modal="true" style="${dejaOuverte ? "animation:none" : ""}">${vueFiche(p, s)}</div>`
-  if (dejaOuverte) hote.querySelector(".feuille").scrollTop = defilement
+  const cle = p ? `fiche${p.id}` : `${s.feuille.genre}${s.feuille.id || ""}`
+  const avant = hote.querySelector(".feuille")
+  const memeFeuille = avant?.dataset.cle === cle
+  const defilement = memeFeuille ? avant.scrollTop : 0
+  const remettre = garderSaisie(hote)
+  hote.innerHTML = `<div class="voile" data-action="fermer" style="${avant ? "animation:none" : ""}"></div><div class="feuille" data-cle="${cle}" role="dialog" aria-modal="true" style="${avant ? "animation:none" : ""}">${contenu}</div>`
+  hote.querySelector(".feuille").scrollTop = defilement
+  if (memeFeuille) remettre()
   document.body.style.overflow = "hidden"
 }
 
@@ -104,13 +174,24 @@ function parlerAuClic() {
   bulle.style.animation = ""
 }
 
-export function toast(texte) {
+/** Un message court en bas de l'écran, avec un bouton si on peut agir (« Annuler »). */
+function toast(texte, bouton) {
   document.querySelectorAll(".toast").forEach((t) => t.remove())
   const t = document.createElement("div")
-  t.className = "toast"
+  t.className = `toast ${bouton ? "avec-bouton" : ""}`
+  t.setAttribute("role", "status")
   t.textContent = texte
+  if (bouton) {
+    const b = document.createElement("button")
+    b.textContent = bouton.nom
+    b.onclick = () => {
+      t.remove()
+      bouton.faire()
+    }
+    t.append(b)
+  }
   document.body.appendChild(t)
-  setTimeout(() => t.remove(), 2900)
+  setTimeout(() => t.remove(), bouton ? 6000 : 2900)
 }
 
 function confettis() {
@@ -134,14 +215,37 @@ function confettis() {
 async function chargerDonnees(silencieux = false) {
   if (!s.connecte) return
   try {
-    s.donnees = await api.charger()
-    s.erreur = ""
+    const avant = nombreEnvois()
+    const donnees = await api.charger()
     dernierChargement = Date.now()
+    // Un changement est parti pendant la lecture : ces données sont peut-être déjà vieilles, on relit.
+    if (nombreEnvois() !== avant && s.donnees) return chargerDonnees(true)
+    if (donnees.espace) rejouer(donnees.espace)
+    s.donnees = donnees
+    s.erreur = ""
   } catch (e) {
     s.erreur = e.message === "Failed to fetch" ? "Pas de connexion au tableau. Vérifiez Internet, puis actualisez." : e.message
     if (!silencieux) console.error(e)
   }
+  silencieux && s.donnees ? rendreDoux() : rendre()
+}
+
+/** Change d'écran. « rappels » et « suivi » sont d'anciens onglets, rangés dans Agenda et Prospects. */
+function aller(vue) {
+  if (vue === "rappels") {
+    s.agendaVue = "rappels"
+    vue = "agenda"
+  }
+  if (vue === "suivi") {
+    s.filtre = "suivi"
+    vue = "prospects"
+  }
+  s.vue = vue
+  localStorage.setItem("agent-vue", vue)
+  if (vue === "projet") localStorage.setItem("agent-projet", s.projet)
+  s.fiche = s.feuille = null
   rendre()
+  window.scrollTo({ top: 0 })
 }
 
 function prospect(id) {
@@ -179,12 +283,20 @@ const MOTS_AVIS = {
 
 const actions = {
   vue(el) {
-    s.vue = el.dataset.valeur
+    espaceTravail.quitterNote()
+    const vue = el.dataset.valeur
     if (el.dataset.filtre) s.filtre = el.dataset.filtre
-    localStorage.setItem("agent-vue", s.vue)
-    s.fiche = null
-    rendre()
-    window.scrollTo({ top: 0, behavior: "smooth" })
+    if (vue === "agenda") s.agendaVue = "semaine"
+    if (vue === "notes" && s.vue === "notes") s.note = ""
+    aller(vue)
+  },
+  "vers-credits"() {
+    if (s.vue !== "agent") aller("agent")
+    $("#champ-credits")?.scrollIntoView({ block: "center" })
+    $("#champ-credits")?.focus({ preventScroll: true })
+  },
+  prendre(el) {
+    modifier(el.dataset.id, { qui: s.moi }, "C'est pour toi. L'autre le verra.")
   },
   filtre(el) {
     s.filtre = el.dataset.valeur
@@ -192,12 +304,14 @@ const actions = {
   },
   fiche(el, e) {
     e.preventDefault()
+    s.feuille = null
     s.fiche = el.dataset.id
     rendreFiche()
   },
   fermer() {
-    s.fiche = null
+    s.fiche = s.feuille = null
     rendreFiche()
+    if (attente) rendre()
   },
   avis(el, e) {
     e.stopPropagation()
@@ -211,8 +325,9 @@ const actions = {
     if (p.statut === valeur) return
     const changements = { statut: valeur }
     if (!p.qui && valeur !== "À voir" && s.moi) changements.qui = s.moi
-    modifier(p.id, changements, valeur === "Signé" ? "🎉 Signé ! Bravo !" : `Statut : ${valeur}`)
+    modifier(p.id, changements, valeur === "Signé" ? "" : `Statut : ${valeur}`)
     if (valeur === "Signé") {
+      if (s.donnees.espace) toast("🎉 Signé ! Bravo !", { nom: "Créer le projet", faire: () => espaceTravail.actions["signe-projet"](el) })
       confettis()
       mascotte?.fete()
     }
@@ -228,8 +343,16 @@ const actions = {
     t.fait = !t.fait
     rendre()
     if (t.fait) {
-      toast("✅ Bien joué !")
       mascotte?.saute(0.7)
+      // Un message envoyé : le suivi du prospect avance tout seul, et la relance se programme.
+      const p = prospectDeTache(s.donnees.prospects, t)
+      const contact = p && /^(envoyer|écrire|appeler|passer|relancer|contacter)/i.test(t.action)
+      const statut = contact && p.statut === "À voir" ? "Contacté" : contact && p.statut === "Contacté" && /^relancer/i.test(t.action) ? "Relancé" : ""
+      if (statut) {
+        const avant = { statut: p.statut, qui: p.qui }
+        modifier(p.id, { statut, qui: p.qui || s.moi })
+        toast(`Bien joué ! ${p.nom} passe en « ${statut} ».`, { nom: "Annuler", faire: () => modifier(p.id, avant) })
+      } else toast("✅ Bien joué !")
     }
     try {
       await api.cocherTache(i, t.fait)
@@ -424,6 +547,10 @@ const actions = {
   },
 }
 
+const espaceTravail = actionsEspace({ s, rendre, rendreFiche, toast, aller, mascotte: () => mascotte })
+Object.assign(actions, espaceTravail.actions)
+brancher({ donnees: () => s.donnees, moi: () => s.moi, etat: rendreDoux, toast, conflit: espaceTravail.conflit })
+
 document.addEventListener("click", (e) => {
   const el = e.target.closest("[data-action]")
   if (!el) return
@@ -452,7 +579,7 @@ document.addEventListener("input", (e) => {
 })
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && s.fiche) actions.fermer()
+  if (e.key === "Escape" && (s.fiche || s.feuille)) actions.fermer()
   if (e.key === "Enter" && e.target.matches?.("input[data-rappel]")) {
     e.preventDefault()
     actions["rappel-enregistrer"]()
@@ -463,13 +590,10 @@ document.addEventListener("keydown", (e) => {
   }
 })
 
-// Au retour sur l'app, on actualise si les données ont plus de 5 minutes.
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && s.connecte && Date.now() - dernierChargement > 5 * 60_000) chargerDonnees(true)
-})
-setInterval(() => {
-  if (!document.hidden && s.connecte) chargerDonnees(true)
-}, 15 * 60_000)
+// Au retour sur l'app, puis toutes les 2 minutes tant qu'elle est à l'écran : on voit vite ce que l'autre a fait.
+const actualiser = (age) => !document.hidden && s.connecte && s.moi && !s.demo && Date.now() - dernierChargement > age && chargerDonnees(true)
+document.addEventListener("visibilitychange", () => actualiser(20_000))
+setInterval(() => actualiser(110_000), 120_000)
 
 // ─── Démarrage ───────────────────────────────────────────────────────────────
 
@@ -482,8 +606,9 @@ window.addEventListener("beforeinstallprompt", (e) => {
 window.addEventListener("appinstalled", () => localStorage.setItem("agent-astuce-installer", "1"))
 
 // Le lien d'installation (#u=…&k=…) est déjà rangé par le petit script en tête de index.html.
-s.connecte = s.demo || Boolean(api.lireConnexion())
+s.connecte = s.demo || api.estLocal() || Boolean(api.lireConnexion())
 if (s.demo && !s.moi) s.moi = "Martin"
+if (s.vue === "rappels" || s.vue === "suivi") s.vue = s.vue === "rappels" ? "agenda" : "prospects"
 rendre()
 if (s.connecte && s.moi) chargerDonnees()
 

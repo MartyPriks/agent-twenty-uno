@@ -77,7 +77,7 @@ const todo = {
   taches: [
     { index: 0, fait: false, moment: "Entre 14h et 16h", action: "Passer voir Fleurs de Minuit", canal: "Sur place", duree: "20 min", angle: "Leur Instagram est superbe, leur site ne lui ressemble pas.", message: "Montrer la maquette mobile sur le téléphone.", contact: "", lien: "" },
     { index: 1, fait: true, moment: "Dès ce matin", action: "Envoyer un e-mail à Grain Filant — torréfacteur", canal: "E-mail", duree: "5 min", angle: "Leur box mensuelle mérite un vrai abonnement en ligne.", message: "Bonjour…", contact: "contact@exemple.fr", lien: "mailto:contact@exemple.fr" },
-    { index: 2, fait: false, moment: "Dans la journée", action: "Relancer Bloc Nuage", canal: "E-mail", duree: "5 min", angle: "", message: "Bonjour, je me permets de revenir vers vous…", contact: "", lien: "" },
+    { index: 2, fait: false, moment: "Dans la journée", action: "Relancer Bloc Nuage, la salle d'escalade", canal: "E-mail", duree: "5 min", angle: "", message: "Bonjour, je me permets de revenir vers vous…", contact: "", lien: "" },
     { index: 3, fait: false, moment: "En fin de journée", action: "Écrire sur Instagram à Galerie Plume d'Eau", canal: "Instagram", duree: "5 min", angle: "", message: "", contact: "", lien: "" },
   ],
 }
@@ -89,12 +89,70 @@ const rappels = [
   { "ID": "r4", "Titre": "Payer l'hébergement du site de Fleurs de Minuit", "Échéance": jour(-12), "Prévenir (jours avant)": 7, "Note": "", "Fait le": jour(-13), "Créé le": `${jour(-30)} 09:40`, "Auteur": "Martin" },
 ]
 
-let reglages = { credits: 19.3, depuis: jour(-9) }
+// ─── L'espace de travail à deux ───
+
+const quand = (j, h = "10:00") => new Date(`${jour(j)}T${h}:00`).toISOString()
+const O = (id, o, j = -3, auteur = "Nino") => ({ id, creeLe: quand(j), auteur, modifieLe: quand(j), modifiePar: auteur, supprimeLe: "", ...o })
+let numero = 0
+const T = (projet, etape, titre, o = {}) => O(`tdemo${String(++numero).padStart(5, "0")}`, { projet, etape, titre, ordre: String(numero), qui: "", echeance: "", faitLe: "", faitPar: "", ...o })
+const fait = (j, par) => ({ faitLe: jour(j), faitPar: par })
+const G = "pdemogalet", B = "pdemobollu", V = "pdemovelos"
+
+const espace = {
+  projets: [
+    O(G, { nom: "Galet Doux céramique", client: "Inès Valmorin", balle: "Martin", balleDepuis: jour(-1), qui: "Les deux", echeance: jour(18), montant: "2800", encaisse: "1120", contact: "Inès · 06 00 00 00 00 · ines@exemple.fr", liens: "Maquette https://www.figma.com\nPhotos du client https://drive.google.com", prospect: "d10", termineLe: "" }, -8),
+    O(B, { nom: "Bol Lunaire", client: "Kenji et Louise", balle: "Client", balleDepuis: jour(-6), qui: "Martin", echeance: jour(32), montant: "3200", encaisse: "0", contact: "bonjour@exemple.fr", liens: "", prospect: "d9", termineLe: "" }, -6, "Martin"),
+    O(V, { nom: "Twenty Uno : nos réseaux", client: "", balle: "Nino", balleDepuis: jour(0), qui: "Nino", echeance: "", montant: "", encaisse: "", contact: "", liens: "", prospect: "", termineLe: "" }, -2),
+  ],
+  taches: [
+    T(G, "Cadrage", "Appel de cadrage : objectif du site, pages, exemples qu'il aime", fait(-8, "Nino")), T(G, "Cadrage", "Envoyer le devis", fait(-8, "Nino")), T(G, "Cadrage", "Devis signé et acompte encaissé", fait(-7, "Martin")),
+    T(G, "Contenus", "Envoyer au client la liste de ce qu'il nous faut (textes, photos, logo)", fait(-6, "Nino")), T(G, "Contenus", "Récupérer les textes et les photos", fait(-2, "Nino")), T(G, "Contenus", "Récupérer l'accès au nom de domaine", { qui: "Nino", echeance: jour(2) }),
+    T(G, "Design", "Maquette de l'accueil, ordinateur et téléphone", { qui: "Martin", echeance: jour(0) }), T(G, "Design", "Retour du client sur l'accueil"), T(G, "Design", "Maquettes des autres pages", { qui: "Nino" }),
+    T(G, "Développement", "Construire les pages"), T(G, "Développement", "Tester le formulaire de contact pour de vrai"), T(G, "Mise en ligne", "Brancher le nom de domaine et vérifier le cadenas"), T(G, "Suivi", "Facturer et encaisser le solde"),
+    T(B, "Cadrage", "Appel de cadrage : objectif du site, pages, exemples qu'il aime", fait(-7, "Martin")), T(B, "Cadrage", "Envoyer le devis", fait(-6, "Martin")), T(B, "Cadrage", "Devis signé et acompte encaissé"), T(B, "Contenus", "Récupérer la carte et les photos"), T(B, "Design", "Maquette de l'accueil, ordinateur et téléphone"),
+    T(V, "", "Trois posts avant / après pour Instagram", { qui: "Nino", echeance: jour(3) }), T(V, "", "Choisir les projets à montrer", { qui: "Les deux", echeance: jour(1) }),
+    T("", "", "Envoyer la facture d'acompte au comptable", { qui: "Martin", echeance: jour(-1) }), T("", "", "Trouver un imprimeur pour les cartes de visite", { qui: "Martin" }), T("", "", "Répondre à la galerie Plume d'Eau", { qui: "Martin", ...fait(0, "Martin") }),
+  ],
+  notes: [
+    O("ndemobrief1", { projet: G, titre: "Brief Galet Doux", epingle: "1", texte: "# Ce qu'elle veut\nArrêter de gérer les inscriptions aux ateliers par message.\nUn site calme, beaucoup de blanc, ses photos en grand.\n\n# À demander\n- [x] Les dates des ateliers jusqu'à mars\n- [x] Le logo en vectoriel\n- [ ] Les conditions d'annulation\n\n---\n## Sites qu'elle aime\n- https://www.kinfolk.com\n- Les pages produit très simples, une photo par écran" }, -4),
+    O("ndemoappel1", { projet: B, titre: "Appel avec Kenji", epingle: "", texte: "Ils refusent 15 tables le samedi soir.\n- [ ] Voir si la réservation peut gérer deux services\n- [ ] Proposer une liste d'attente" }, -6, "Martin"),
+    O("ndemoidees1", { projet: "", titre: "Idées pour nous", epingle: "", texte: "- Offrir un mini-audit de 3 lignes à chaque prospect visité\n- Une page « nos tarifs » claire\n- Demander deux contacts à chaque client content" }, -1),
+  ],
+  agenda: [
+    O("ademoappel1", { genre: "rdv", date: jour(0), debut: "16:00", fin: "16:30", titre: "Point maquette avec Inès", qui: "Les deux", projet: G, lieu: "Visio" }),
+    O("ademoappel2", { genre: "rdv", date: jour(2), debut: "14:30", fin: "15:30", titre: "RDV Cave des Trois Lunes", qui: "Martin", projet: "", lieu: "Vieille ville, Annecy" }, -1, "Martin"),
+    ...[-7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4].flatMap((j) => [["Martin", ["ma", "", "mas", "a", "ma"][Math.abs(j) % 5]], ["Nino", ["as", "ma", "s", "ma", ""][Math.abs(j) % 5]]].filter(([, t]) => t).map(([qui, titre]) => O(`ad${qui[0].toLowerCase()}${jour(j).replace(/-/g, "")}`, { genre: "dispo", date: jour(j), qui, titre, debut: "", fin: "", projet: "", lieu: "" }))),
+  ],
+  fil: [
+    O("fdemo00001", { genre: "action", projet: G, texte: "a terminé « Récupérer les textes et les photos »" }, -2),
+    O("fdemo00002", { genre: "action", projet: G, texte: "a passé la balle à Martin sur Galet Doux céramique" }, -1),
+    O("fdemo00003", { genre: "relais", projet: "", texte: "Les photos d'Inès sont dans le Drive, elles sont superbes.\n\nPour la suite :\n- Galet Doux : tu peux attaquer la maquette de l'accueil\n- Je m'occupe du nom de domaine mercredi" }, -1),
+    O("fdemo00004", { genre: "message", projet: G, texte: "Elle préfère le beige au gris pour les fonds de photos." }, -1),
+  ],
+}
+
+function ecrireDemo({ table, id, valeurs, trace, auteur }) {
+  const maintenant = new Date().toISOString()
+  let o = espace[table].find((x) => x.id === id)
+  if (!o) espace[table].push((o = { id, creeLe: maintenant, auteur, supprimeLe: "" }))
+  Object.assign(o, valeurs, { modifieLe: maintenant, modifiePar: auteur })
+  const t = trace ? { id: "f" + Math.random().toString(36).slice(2, 12), genre: "action", projet: table === "projets" ? id : o.projet || "", texte: trace, creeLe: maintenant, auteur, modifieLe: maintenant } : null
+  if (t) espace.fil.push(t)
+  return { ok: true, objet: { ...o }, trace: t }
+}
+const espaceVisible = () => Object.fromEntries(Object.entries(espace).map(([t, l]) => [t, structuredClone(l.filter((o) => !o.supprimeLe))]))
+
+let reglages = { credits: 19.3, depuis: jour(-9), vu: { Martin: quand(-3), Nino: quand(-3) } }
 
 export const demo = {
   async appeler(action, d) {
     await new Promise((r) => setTimeout(r, 250))
-    if (action === "app_lire") return { ok: true, prospects: structuredClone(prospects), todo: structuredClone(todo), journal: structuredClone(journal), consignes: structuredClone(consignes), rappels: structuredClone(rappels), reglages }
+    if (action === "app_lire") return { ok: true, prospects: structuredClone(prospects), todo: structuredClone(todo), journal: structuredClone(journal), consignes: structuredClone(consignes), rappels: structuredClone(rappels), espace: espaceVisible(), reglages: structuredClone(reglages) }
+    if (action === "app_ecrire") return { ok: true, resultats: d.lot.map(ecrireDemo) }
+    if (action === "app_vu") {
+      reglages.vu[d.auteur] = d.date
+      return { ok: true }
+    }
     if (action === "app_rappel") {
       if (!d.titre || !/^\d{4}-\d{2}-\d{2}$/.test(d.echeance)) return { ok: false, erreur: "titre ou date manquant" }
       const valeurs = { "Titre": d.titre, "Échéance": d.echeance, "Prévenir (jours avant)": d.prevenir, "Note": d.note }
@@ -129,7 +187,7 @@ export const demo = {
       return { ok: true, consignes: structuredClone(consignes) }
     }
     if (action === "app_credits") {
-      reglages = { credits: d.credits, depuis: jour(0) }
+      reglages = { ...reglages, credits: d.credits, depuis: jour(0) }
       return { ok: true, reglages }
     }
     return { ok: false, erreur: "action inconnue" }

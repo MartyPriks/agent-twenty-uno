@@ -1,5 +1,5 @@
 // Garde l'app sous la main hors connexion (les données, elles, viennent toujours du tableau).
-const CACHE = "agent-v2"
+const CACHE = "agent-v3"
 const FICHIERS = ["./", "index.html", "style.css", "build/main.js", "manifest.webmanifest", "icones/icone-192.png", "mascotte.glb", "mascotte.json"]
 
 self.addEventListener("install", (e) => {

@@ -1,9 +1,17 @@
 # L'app de l'agent · Twenty Uno
 
-Petite app web, à installer sur l'écran d'accueil, qui montre ce que fait l'agent de prospection de Twenty Uno : le journal de chaque matin, les prospects à noter d'un geste, le suivi à deux, un fil pour écrire des consignes à l'agent, et les rappels (renouvellements, expirations, relances) que l'agent met en tête de son e-mail du matin.
+Petite app web, à installer sur l'écran d'accueil : l'espace de travail de Martin et Nino, et le tableau de bord de leur agent de prospection.
+
+- **Aujourd'hui** : ce que l'autre a fait pendant ton absence, ta journée, la prospection préparée par l'agent.
+- **Projets** : les étapes d'un site déjà prêtes à cocher, « la balle est chez… » (Martin, Nino ou le client), l'argent à encaisser, un fil par projet.
+- **Notes** : partagées, enregistrées toutes seules. Si vous modifiez la même en même temps, les deux versions sont gardées.
+- **Agenda** : qui bosse quand, les moments à deux, rendez-vous, livraisons, rappels.
+- **Prospects** et **Agent** : avis, suivi, consignes, journal, crédits.
+
+Ajout rapide : « maquette @nino vendredi #galet » crée la tâche, pour la bonne personne, à la bonne date, dans le bon projet. Avec une heure, c'est un rendez-vous. Sans réseau, les changements attendent sur l'appareil et partent dès que possible.
 
 - **Aucune donnée ici.** Les prospects restent dans le tableau Google de l'agent. L'app ne les affiche qu'avec une clé privée, transmise par un lien d'installation (jamais publié).
-- **Démo** avec des prospects inventés : ajoutez `?demo` à l'adresse.
+- **Démo** avec des données inventées : ajoutez `?demo` à l'adresse.
 
 ## Développer
 

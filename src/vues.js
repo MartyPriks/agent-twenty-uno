@@ -6,7 +6,7 @@ import { dateAvecAnnee, dateCourte, dateLongue, dollars, esc, escLiens, euros, i
 
 // ─── Icônes ──────────────────────────────────────────────────────────────────
 
-const svg = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`
+export const svg = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ${extra || 'stroke-width="1.9"'} stroke-linecap="round" stroke-linejoin="round">${d}</svg>`
 export const I = {
   jour: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
   prospects: svg('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'),
@@ -18,85 +18,53 @@ export const I = {
   coche: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3"'),
   fleche: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
   haut: svg('<path d="M12 19V5M6 11l6-6 6 6"/>', 'stroke-width="2.4"'),
+  projets: svg('<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>'),
+  notes: svg('<path d="M6 3.5h8.5L19 8v11a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1-1.5z"/><path d="M14 3.5V8.5h5M8.5 13h7M8.5 16.5h4.5"/>'),
+  agenda: svg('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4"/>'),
+  loupe: svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'),
+  plus: svg('<path d="M12 5v14M5 12h14"/>', 'stroke-width="2.3"'),
+  retour: svg('<path d="M19 12H5M11 6l-6 6 6 6"/>'),
+  epingle: svg('<path d="M9 3.5h6l-.8 6 3.3 3.5v1.5h-11V13l3.3-3.5zM12 14.5v6"/>'),
+  corbeille: svg('<path d="M4.5 6.5h15M9.5 6.5V4h5v2.5M6.5 6.5l.8 13.5h9.4l.8-13.5M10 10.5v5.5M14 10.5v5.5"/>'),
   copier: svg('<rect x="9" y="9" width="11" height="11" rx="3"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>'),
 }
 
 // ─── Morceaux communs ────────────────────────────────────────────────────────
 
-const avatar = (qui, taille = "") => {
+export const avatar = (qui, taille = "") => {
   if (!qui) return `<span class="avatar vide ${taille}">?</span>`
   const lettre = qui === "Les deux" ? "M+N" : qui[0]
   return `<span class="avatar ${qui === "Les deux" ? "deux" : esc(qui)} ${taille}" title="${esc(qui)}" ${qui === "Les deux" ? 'style="font-size:9px"' : ""}>${lettre}</span>`
 }
-const classeNote = (n) => (n >= 80 ? "n-haut" : n >= 65 ? "n-moyen" : "n-bas")
+export const classeNote = (n) => (n >= 80 ? "n-haut" : n >= 65 ? "n-moyen" : "n-bas")
 const AVIS = [["Top", "🔥"], ["Bon", "👍"], ["Bof", "😐"], ["Pas pour nous", "🙅"]]
 const STATUTS = ["À voir", "Contacté", "Relancé", "RDV", "Devis envoyé", "Signé", "Perdu", "Ne plus contacter"]
 const couleurStatut = { "À voir": "", Contacté: "bleu", Relancé: "bleu", RDV: "lilas", "Devis envoyé": "orange", Signé: "vert", Perdu: "rouge", "Ne plus contacter": "rouge" }
 export const puceStatut = (s) => `<span class="puce ${couleurStatut[s] ?? ""}">${esc(s)}</span>`
 
-const boutonsAvis = (p) =>
+export const boutonsAvis = (p) =>
   `<div class="choix avis">${AVIS.map(([a, e]) => `<button data-action="avis" data-id="${esc(p.id)}" data-valeur="${a}" class="${p.avis === a ? "actif" : ""}" title="${a}">${e}<span>${a === "Pas pour nous" ? "Non" : a}</span></button>`).join("")}</div>`
-
-// ─── Barre du haut et navigation ─────────────────────────────────────────────
-
-export function barre(s) {
-  return `<header class="barre">
-    <div class="logo"><span class="points"><i></i><i></i></span>agent <small>· twenty uno</small></div>
-    <div class="barre-droite">
-      ${s.demo ? '<span class="demo-bandeau">Démo</span>' : ""}
-      <button class="rond" data-action="rafraichir" title="Actualiser" aria-label="Actualiser">${I.rafraichir}</button>
-      <button data-action="vue" data-valeur="agent" title="Réglages">${avatar(s.moi)}</button>
-    </div>
-  </header>`
-}
-
-export function nav(s) {
-  const n = s.donnees ? aNoter(s.donnees.prospects).length : 0
-  const r = s.donnees ? rappelsDus(s.donnees.rappels, s.aujourdhui).length : 0
-  const b = (vue, icone, libelle, badge = "") =>
-    `<button data-action="vue" data-valeur="${vue}" class="${s.vue === vue ? "actif" : ""}">${icone}<span class="libelle">${libelle}</span>${badge}</button>`
-  return `<nav class="nav">
-    ${b("aujourdhui", I.jour, "Aujourd'hui")}
-    ${b("prospects", I.prospects, "Prospects", n ? `<span class="badge">${n}</span>` : "")}
-    ${b("suivi", I.suivi, "Suivi")}
-    ${b("rappels", I.rappels, "Rappels", r ? `<span class="badge">${r}</span>` : "")}
-    ${b("agent", I.agent, "Agent")}
-  </nav>`
-}
 
 // ─── Aujourd'hui ─────────────────────────────────────────────────────────────
 
 // Une salutation perso peut venir du tableau (réglages du script), sinon « Salut Martin, ».
-function salut(s) {
+export function salut(s) {
   const perso = s.donnees.reglages?.salutations?.[s.moi]
   return perso ? esc(perso) : `Salut ${esc(s.moi || "")},`
 }
 
-function titreDuJour(s) {
-  const { journal } = s.donnees
-  const j = journalDuJour(journal, s.aujourdhui)
-  if (!journal.length) return s.donnees.prospects.length ? "voici ses premières trouvailles." : "l'agent démarre bientôt."
-  if (j) {
-    const n = j.prospects?.length || 0
-    return n ? `${n} pépite${n > 1 ? "s" : ""} ce matin.` : "rien de neuf ce matin."
-  }
-  if (s.agent.etat === "dort" && [0, 6].includes(s.jourSemaine)) return "c'est le week-end."
-  if (s.agent.etat === "cherche") return "l'agent est en tournée."
-  return "on avance ?"
-}
-
-function carteEnergie(s) {
+export function carteEnergie(s) {
   const e = energie(s.donnees.journal, s.donnees.reglages)
   const pct = Math.round(e.pct * 100)
   return `<div class="carte">
     <div class="surtitre">Énergie de l'agent <span>${dollars(e.reste)} restants</span></div>
     <div class="energie-haut"><span class="valeur">${pct} %</span><span class="sous">≈ ${pluriel(e.matins, "matin")} de tournée</span></div>
     <div class="jauge ${pct < 20 ? "basse" : ""}"><i style="width:${Math.max(4, pct)}%"></i></div>
-    <div class="energie-bas"><span>Environ ${dollars(e.parMatin)} par matin</span><button class="puce" data-action="vue" data-valeur="agent">Recharger</button></div>
+    <div class="energie-bas"><span>Environ ${dollars(e.parMatin)} par matin</span><button class="lien" data-action="vers-credits">Recharger</button></div>
   </div>`
 }
 
-function carteSemaine(s) {
+export function carteSemaine(s) {
   const c = chiffresSuivi(s.donnees.prospects, s.aujourdhui)
   const objectif = s.objectif
   const ratio = Math.min(1, c.contactsSemaine / objectif)
@@ -179,7 +147,7 @@ function radar(s) {
     if (vues.has(nom)) return `<circle class="ville vue" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.min(7, 3 + vues.get(nom))}"/>`
     return `<circle class="ville" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6"/>`
   }).join("")
-  return `<div class="carte col-5">
+  return `<div class="carte">
     <div class="surtitre">Où il a cherché <span>${pluriel(vues.size, "ville")} visitée${vues.size > 1 ? "s" : ""}</span></div>
     <svg class="radar" viewBox="-190 -190 380 380" role="img" aria-label="Carte des villes explorées autour d'Annecy">
       ${anneaux}
@@ -191,45 +159,50 @@ function radar(s) {
   </div>`
 }
 
-function carteTodo(s) {
+/** Le prospect dont parle une tâche de l'agent (son nom est dans la phrase). */
+export const prospectDeTache = (prospects, t) => prospects.filter((p) => p.nom.length > 3 && String(t.action).toLowerCase().includes(p.nom.toLowerCase())).sort((a, b) => b.nom.length - a.nom.length)[0]
+
+/** La prospection du jour, préparée par l'agent. « Je m'en occupe » évite d'écrire à deux au même prospect. */
+export function carteTodo(s) {
   const todo = s.donnees.todo
   const taches = todo?.taches || []
-  const prospects = s.donnees.prospects
-  const trouver = (action) => prospects.find((p) => p.nom && String(action).toLowerCase().includes(p.nom.toLowerCase()))
   const lignes = taches
     .map((t) => {
-      const p = trouver(t.action)
+      const p = prospectDeTache(s.donnees.prospects, t)
       const lien = lienSur(t.lien)
+      const pris = p?.qui && p.qui !== "Les deux"
       return `<div class="tache ${t.fait ? "faite" : ""}">
-        <button class="case" data-action="tache" data-index="${t.index}" aria-label="Fait">${I.coche}</button>
+        <button class="case" data-action="tache" data-index="${t.index}" aria-label="Fait : ${esc(t.action)}">${I.coche}</button>
         <div class="tache-corps">
           <div class="tache-action">${esc(t.action)}</div>
           <div class="tache-meta">${esc(t.moment)} · ${esc(t.canal)} · ${esc(t.duree)}</div>
-          ${t.angle ? `<div class="tache-angle">${esc(t.angle)}</div>` : ""}
+          ${t.fait ? "" : `${t.angle ? `<div class="tache-angle">${esc(t.angle)}</div>` : ""}
           <div class="tache-boutons">
-            ${lien ? `<a class="bouton petit" href="${esc(lien)}" target="_blank" rel="noopener">Ouvrir le message ${I.fleche.replace("<svg", '<svg width="16" height="16"')}</a>` : ""}
+            ${lien ? `<a class="bouton petit" href="${esc(lien)}" target="_blank" rel="noopener">Ouvrir le message</a>` : ""}
             ${t.message ? `<button class="bouton petit clair" data-action="copier" data-texte="${esc(t.message)}">Copier le message</button>` : ""}
             ${p ? `<button class="bouton petit clair" data-action="fiche" data-id="${esc(p.id)}">Voir la fiche</button>` : ""}
-          </div>
+            ${p && !pris ? `<button class="bouton petit clair" data-action="prendre" data-id="${esc(p.id)}">Je m'en occupe</button>` : ""}
+          </div>`}
         </div>
+        ${pris ? `<span class="pris">${avatar(p.qui, "petit")}${t.fait ? "" : `${p.qui === s.moi ? "Toi" : esc(p.qui)}`}</span>` : ""}
       </div>`
     })
     .join("")
   const faites = taches.filter((t) => t.fait).length
-  return `<div class="carte col-7">
-    <div class="surtitre">${esc(todo?.titre || "À faire aujourd'hui")}<span>${taches.length ? `${faites}/${taches.length} fait${faites > 1 ? "s" : ""}` : ""}</span></div>
+  return `<div class="carte todo">
+    <div class="surtitre">La prospection du jour<span>${taches.length ? `${faites}/${taches.length}` : ""}</span></div>
     ${todo?.resume ? `<p class="sous" style="margin-bottom:6px">${esc(todo.resume)}</p>` : ""}
-    ${lignes || '<p class="vide">Rien de prévu pour l\'instant. La to-do arrive chaque matin avec la tournée.</p>'}
+    ${lignes || '<p class="vide">Rien de prévu. La liste arrive chaque matin de semaine avec la tournée de l\'agent.</p>'}
     ${todo?.conseil ? `<div class="conseil">💡 ${esc(todo.conseil)}</div>` : ""}
   </div>`
 }
 
 /** Le meilleur prospect pas encore noté : on peut le noter d'ici, d'un geste. */
-function carteCoupDeCoeur(s) {
+export function carteCoupDeCoeur(s) {
   const p = trierProspects(aNoter(s.donnees.prospects)).sort((a, b) => (b.date === a.date ? b.note - a.note : 0))[0]
   if (!p) return `<div class="carte"><div class="surtitre">À noter</div><p class="sous">Tout est noté 🎉 Merci, l'agent s'en sert chaque matin pour mieux choisir.</p></div>`
   return `<div class="carte prospect" data-action="fiche" data-id="${esc(p.id)}">
-    <div class="surtitre" style="margin-bottom:0">Son coup de cœur à noter <span>${pluriel(aNoter(s.donnees.prospects).length, "en attente", "en attente")}</span></div>
+    <div class="surtitre" style="margin-bottom:0">Son coup de cœur <span>${pluriel(aNoter(s.donnees.prospects).length, "en attente", "en attente")}</span></div>
     <div class="prospect-haut">
       <div class="note ${classeNote(p.note)}">${p.note}</div>
       <div style="min-width:0;flex:1"><div class="prospect-nom">${esc(p.nom)}</div><div class="prospect-lieu">${esc(p.categorie)} · ${esc(p.ville)}${p.distance !== null ? ` · ${p.distance} km` : ""}</div></div>
@@ -240,7 +213,7 @@ function carteCoupDeCoeur(s) {
 }
 
 /** Petit guide pour installer l'app sur le téléphone (une fois, tant qu'elle n'est pas installée). */
-function carteInstaller(s) {
+export function carteInstaller(s) {
   if (s.demo || estInstallee() || !estMobile() || localStorage.getItem("agent-astuce-installer")) return ""
   const ios = estIOS()
   const etapes = ios
@@ -258,47 +231,6 @@ function carteInstaller(s) {
   </div>`
 }
 
-/** Les rappels à ne pas oublier (en retard ou bientôt), en haut d'Aujourd'hui : seulement s'il y en a. */
-function carteRappelsDuJour(s) {
-  const dus = rappelsDus(s.donnees.rappels, s.aujourdhui)
-  if (!dus.length) return ""
-  return `<div class="carte rappels-jour">
-    <div class="surtitre">À ne pas oublier <span>${pluriel(dus.length, "rappel")}</span></div>
-    ${dus.slice(0, 3).map((r) => `<div class="rappel-court"><span class="rappel-titre">${esc(r.titre)}</span><span class="puce ${r.dans < 0 ? "rouge" : "orange"}">${esc(quandRappel(r.dans))}</span></div>`).join("")}
-    <button class="bouton petit clair" style="margin-top:12px" data-action="vue" data-valeur="rappels">${dus.length > 3 ? `Voir les ${dus.length} rappels` : "Voir les rappels"}</button>
-  </div>`
-}
-
-export function vueAujourdhui(s) {
-  const j = journalDuJour(s.donnees.journal, s.aujourdhui)
-  const n = j?.prospects?.length || 0
-  return `<div class="grille">
-    ${carteInstaller(s)}
-    <div class="carte col-7" style="padding:26px">
-      <h1 class="grand">${salut(s)}<b>${titreDuJour(s)}</b></h1>
-      <div class="scene" style="margin-top:22px">
-        <div class="bulle" id="bulle-agent">${s.phrase}</div>
-        <div class="etat-agent"><span class="puce" style="background:rgba(255,255,255,.85)"><span class="point-vivant ${s.agent.etat === "dort" ? "dort" : ""}"></span>${esc(s.agent.libelle)}</span></div>
-        ${s.agent.etat === "dort" ? '<div class="zzz"><i>z</i><i>z</i><i>Z</i></div>' : ""}
-        <div class="mascotte-slot"></div>
-      </div>
-      <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap">
-        <button class="bouton" data-action="vue" data-valeur="prospects" data-filtre="${n ? "nouveaux" : "a-noter"}">${n ? `Voir les ${pluriel(n, "nouveau", "nouveaux")}` : "Voir les prospects"} ${I.fleche.replace("<svg", '<svg width="18" height="18"')}</button>
-        <button class="bouton clair" data-action="vue" data-valeur="agent">Parler à l'agent</button>
-      </div>
-    </div>
-    <div class="col-5 pile">
-      ${carteRappelsDuJour(s)}
-      ${carteEnergie(s)}
-      ${carteSemaine(s)}
-      ${carteCoupDeCoeur(s)}
-    </div>
-    ${carteMatin(s)}
-    ${carteTodo(s)}
-    ${radar(s)}
-  </div>`
-}
-
 // ─── Prospects ───────────────────────────────────────────────────────────────
 
 const FILTRES = [
@@ -307,6 +239,7 @@ const FILTRES = [
   ["top", "Top", (p) => p.avis === "Top"],
   ["relances", "À relancer", (p, s) => relanceDue(p, s.aujourdhui)],
   ["tous", "Tous", () => true],
+  ["suivi", "Suivi", (p) => ["Contacté", "Relancé", "RDV", "Devis envoyé", "Signé"].includes(p.statut)],
 ]
 
 function carteProspect(p, s) {
@@ -335,15 +268,14 @@ export function vueProspects(s) {
       <div class="segment">${FILTRES.map(([id, nom, f]) => `<button data-action="filtre" data-valeur="${id}" class="${s.filtre === id ? "actif" : ""}">${nom} <span style="color:var(--pale)">${tous.filter((p) => f(p, s)).length}</span></button>`).join("")}</div>
       <span class="sous">${c.Top} 🔥 · ${c.Bon} 👍 · ${c.Bof} 😐 · ${c["Pas pour nous"]} 🙅 — chaque avis aide l'agent</span>
     </div>
-    ${liste.length ? `<div class="cartes">${liste.map((p) => carteProspect(p, s)).join("")}</div>` : `<div class="carte"><p class="vide">${s.filtre === "a-noter" ? "Tout est noté. Bravo ! 🎉" : "Aucun prospect ici pour l'instant."}</p></div>`}`
+    ${filtre[0] === "suivi" ? suivi(s) : liste.length ? `<div class="cartes">${liste.map((p) => carteProspect(p, s)).join("")}</div>` : `<div class="carte"><p class="vide">${s.filtre === "a-noter" ? "Tout est noté. Bravo ! 🎉" : "Aucun prospect ici pour l'instant."}</p></div>`}`
 }
 
 // ─── Suivi à deux ────────────────────────────────────────────────────────────
 
-export function vueSuivi(s) {
+function suivi(s) {
   const tous = s.donnees.prospects
   const c = chiffresSuivi(tous, s.aujourdhui)
-  const d = duo(tous, s.aujourdhui)
   const colonne = ({ nom, statuts }) => {
     const liste = trierProspects(tous.filter((p) => statuts.includes(p.statut)))
     const montres = nom === "À voir" ? liste.slice(0, 6) : liste
@@ -356,13 +288,10 @@ export function vueSuivi(s) {
     </div>`
   }
   const perdus = tous.filter((p) => ["Perdu", "Ne plus contacter"].includes(p.statut))
-  const dc = (qui) => `<div class="duo-carte"><div class="qui">${avatar(qui)} ${qui === "Nino" ? "Nino" : "Martin"}</div><div class="duo-stats"><div><b>${d[qui].enCours}</b><span>en cours</span></div><div><b>${d[qui].semaine}</b><span>contacts / sem.</span></div><div><b>${d[qui].signes}</b><span>signés</span></div></div></div>`
-  return `<h2 class="section">Le <b>suivi à deux</b></h2>
-    <div class="grille">
+  return `<div class="grille">
       <div class="carte col-4 chiffre-cle"><div class="surtitre">En jeu</div><div class="valeur">${euros(c.enJeu)}</div><div class="detail">${pluriel(c.nbEnJeu, "RDV ou devis", "RDV ou devis")} en cours</div></div>
       <div class="carte col-4 chiffre-cle"><div class="surtitre">Signé</div><div class="valeur" style="color:var(--vert)">${euros(c.signe)}</div><div class="detail">${pluriel(c.nbSignes, "projet")} signé${c.nbSignes > 1 ? "s" : ""}</div></div>
-      <div class="carte col-4 chiffre-cle"><div class="surtitre">Taux de réponse</div><div class="valeur">${Math.round(c.tauxReponse * 100)}<small>%</small></div><div class="detail">sur ${pluriel(c.contactes, "prospect contacté", "prospects contactés")}</div></div>
-      <div class="carte col-12"><div class="surtitre">Vous deux</div><div class="duo">${dc("Martin")}${dc("Nino")}</div></div>
+      <div class="carte col-4 chiffre-cle"><div class="surtitre">Taux de réponse</div>${c.contactes >= 10 ? `<div class="valeur">${Math.round(c.tauxReponse * 100)}<small>%</small></div><div class="detail">sur ${c.contactes} prospects contactés</div>` : `<div class="valeur">${c.contactes}<small>/ 10</small></div><div class="detail">contacts avant un taux qui veut dire quelque chose</div>`}</div>
       <div class="col-12"><div class="colonnes">${COLONNES_SUIVI.map(colonne).join("")}</div>
         ${perdus.length ? `<p class="sous" style="margin:10px 6px">Perdus ou à ne plus contacter : ${perdus.map((p) => `<a href="#" data-action="fiche" data-id="${esc(p.id)}">${esc(p.nom)}</a>`).join(", ")}</p>` : ""}
       </div>
@@ -506,9 +435,9 @@ function reglages(s) {
 }
 
 export function vueAgent(s) {
-  return `<h2 class="section">Parler à <b>l'agent</b></h2>
+  return `<h2 class="section">L'<b>agent</b></h2>
     <div class="grille">
-      <div class="carte col-7">
+      <div class="col-7 pile"><div class="carte">
         <div class="scene" style="min-height:190px;margin-bottom:16px"><div class="mascotte-slot"></div>
           <div class="etat-agent"><span class="puce" style="background:rgba(255,255,255,.85)"><span class="point-vivant ${s.agent.etat === "dort" ? "dort" : ""}"></span>${esc(s.agent.libelle)}</span></div>
         </div>
@@ -516,12 +445,14 @@ export function vueAgent(s) {
         <div class="suggestions">${SUGGESTIONS.map((t) => `<button data-action="suggestion" data-texte="${esc(t)}">${esc(t)}</button>`).join("")}</div>
         <div class="saisie"><textarea id="champ-consigne" rows="1" maxlength="500" placeholder="Écris une consigne à l'agent…"></textarea><button class="envoyer" data-action="consigne" aria-label="Envoyer">${I.haut}</button></div>
         <p class="sous" style="margin-top:10px;font-size:12.5px">Les consignes restent suivies jusqu'à ce que vous les retiriez (le ✕ à côté de chaque bulle).</p>
-      </div>
+      </div>${carteJournal(s)}</div>
       <div class="col-5 pile">
+        ${carteEnergie(s)}
         ${apprentissage(s)}
-        ${carteJournal(s)}
         ${reglages(s)}
       </div>
+      <div class="col-7 pile">${carteMatin(s)}</div>
+      <div class="col-5 pile">${radar(s)}</div>
     </div>`
 }
 

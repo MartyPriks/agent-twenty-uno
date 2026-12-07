@@ -39,11 +39,19 @@ export function oublierConnexion() {
 
 export const estDemo = () => new URLSearchParams(location.search).has("demo")
 
+/** En développement seulement : « ?local » parle au faux tableau de test, sur cet ordinateur. */
+const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has("local")
+export const estLocal = () => LOCAL
+
 async function appeler(action, donnees = {}) {
-  if (estDemo()) return demo.appeler(action, donnees)
-  const c = lireConnexion()
+  if (estDemo()) {
+    const r = await demo.appeler(action, donnees)
+    if (!r.ok) throw Object.assign(new Error(r.erreur), { refus: true })
+    return r
+  }
+  const c = LOCAL ? { cle: "cle-de-test-locale-0123456789" } : lireConnexion()
   if (!c) throw new Error("App non connectée")
-  const reponse = await fetch(`https://script.google.com/macros/s/${c.id}/exec`, {
+  const reponse = await fetch(LOCAL ? "http://127.0.0.1:4622/" : `https://script.google.com/macros/s/${c.id}/exec`, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify({ action, cle: c.cle, ...donnees }),
@@ -51,9 +59,13 @@ async function appeler(action, donnees = {}) {
   })
   if (!reponse.ok) throw new Error(`Le tableau ne répond pas (erreur ${reponse.status})`)
   const r = await reponse.json()
-  if (!r.ok) throw new Error(r.erreur || "Erreur du tableau")
+  if (!r.ok) throw Object.assign(new Error(r.erreur || "Erreur du tableau"), { refus: Boolean(r.refus) })
   return r
 }
+
+/** Des changements de l'espace de travail (voir espace.js) ; pour chacun : l'objet à jour, l'autre version (conflit) ou un refus. */
+export const ecrireObjets = async (lot) => (await appeler("app_ecrire", { lot: lot.map(({ table, id, valeurs, trace, base, auteur }) => ({ table, id, valeurs, trace, base, auteur })) })).resultats
+export const marquerVu = (auteur, date) => appeler("app_vu", { auteur, date })
 
 // ─── Les données, en objets simples ──────────────────────────────────────────
 
@@ -131,6 +143,8 @@ export async function charger() {
     journal: (r.journal || []).filter((j) => j && j.date).sort((a, b) => (a.date < b.date ? -1 : 1)),
     consignes: (r.consignes || []).map(versConsigne).filter((c) => c.id),
     rappels: versRappels(r.rappels),
+    // Absent tant que le script du tableau n'a pas la version avec l'espace de travail.
+    espace: r.espace || null,
     reglages: r.reglages || { credits: 20, depuis: "2026-12-04" },
   }
 }

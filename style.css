@@ -626,6 +626,13 @@ select.champ { appearance: none; -webkit-appearance: none; min-height: 46px; pad
 .titre-saisie { width: 100%; border: 0; background: transparent; padding: 0; outline: none; font-size: 30px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; text-overflow: ellipsis; }
 .titre-saisie::placeholder { color: #b9b9c2; }
 .projet-page { margin-bottom: 18px; }
+/* Le nom du projet se change en cliquant dessus : crayon à côté, fond gris au survol, cadre bleu quand on écrit. */
+.titre-projet { display: flex; align-items: center; gap: 4px; margin: 0 -10px; cursor: text; }
+.titre-projet .titre-saisie { flex: 1; min-width: 0; padding: 4px 10px; border-radius: var(--rayon-s); transition: background .15s, box-shadow .15s; }
+.titre-projet:hover .titre-saisie { background: #f4f4f7; }
+.titre-projet .titre-saisie:focus { background: #f4f4f7; box-shadow: 0 0 0 2px var(--bleu-pale), inset 0 0 0 1px var(--bleu); }
+.titre-crayon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; color: var(--pale); }
+.titre-projet:hover .titre-crayon, .titre-projet:focus-within .titre-crayon { color: var(--encre); }
 .balle-ligne { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; margin-top: 16px; }
 .balle-ligne .etiquette { margin: 0; }
 .etape-projet { border-bottom: 1px solid var(--ligne); }

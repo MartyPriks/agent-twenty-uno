@@ -636,6 +636,10 @@ select.champ { appearance: none; -webkit-appearance: none; min-height: 46px; pad
 .jalon.fait .jalon-rond { background: var(--bleu); color: #fff; box-shadow: none; }
 .jalons.avance .jalon.fait { background: var(--vert-pale); color: var(--vert-texte); }
 .jalons.avance .jalon.fait .jalon-rond { background: var(--vert); }
+/* Confettis du site vendu : par-dessus tout, sans jamais gêner les clics. */
+.fete { position: fixed; inset: 0; z-index: 90; pointer-events: none; overflow: hidden; }
+.fete-piece { position: absolute; left: 0; top: 0; line-height: 1; will-change: transform, opacity; user-select: none; }
+.fete-bravo { padding: 7px 14px; border-radius: 999px; background: var(--vert); color: #fff; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; box-shadow: 0 6px 18px rgba(31, 169, 113, 0.35); }
 /* Site vendu : toute la carte passe au vert clair, les textes restent lisibles. */
 .carte.vendu { background: linear-gradient(180deg, #e3f6ee 0%, #eaf8f2 100%); border-color: rgba(31, 169, 113, 0.22); }
 .carte.vendu .progres i { background: rgba(255, 255, 255, 0.75); }

@@ -154,13 +154,15 @@ BOUTIQUE.Développement.push("Conditions de vente et droit de rétractation", "P
 export const MODELES = { vitrine: { nom: "Site vitrine", etapes: VITRINE }, boutique: { nom: "Boutique", etapes: BOUTIQUE }, vide: { nom: "Sans liste", etapes: {} } }
 
 /** Crée un projet et, d'un coup, toutes les tâches de son modèle. */
-/** Le suivi d'un site, du choix du prospect à l'envoi du mail. Indépendant des étapes et des tâches ci-dessous.
- *  Gardé dans le champ « etape » du projet (que le tableau sait déjà enregistrer) : le nombre de jalons franchis, de 0 à 4. */
+/** Le suivi d'un site, du choix du prospect à la vente. Indépendant des étapes et des tâches ci-dessous.
+ *  Gardé dans le champ « etape » du projet (que le tableau sait déjà enregistrer) : le nombre de jalons franchis, de 0 à 6. */
 export const JALONS = [
   "Prospect sélectionné pour développement",
   "Charte graphique récupérée, triée ou créée",
   "Site internet V1 développé (desktop + mobile)",
   "Site envoyé au client par mail",
+  "Le client a répondu à l'e-mail",
+  "Le site est vendu",
 ]
 export const jalonsFaits = (p) => Math.min(JALONS.length, Math.max(0, Math.floor(Number(p.etape) || 0)))
 

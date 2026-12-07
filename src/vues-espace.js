@@ -87,7 +87,7 @@ const balle = (p, s) => {
   const n = depuisBalle(p, s.aujourdhui)
   return p.balle ? `<span class="puce balle ${p.balle === "Client" && n >= 5 ? "orange" : ""}">${balleCourte(p)} ${p.balle === "Client" ? "Chez le client" : `À ${esc(p.balle)} de jouer`}${n ? ` · ${n} j` : ""}</span>` : ""
 }
-/** La barre d'avancement d'un site : quatre jalons, du prospect choisi au mail envoyé. */
+/** La barre d'avancement d'un site : six jalons, du prospect choisi à la vente. */
 const progresJalons = (p) => {
   const n = E.jalonsFaits(p)
   return `<div class="progres" role="img" aria-label="Avancement du site : ${n} jalon${n > 1 ? "s" : ""} sur ${E.JALONS.length}">${E.JALONS.map((nom, i) => `<i title="${i + 1}. ${esc(nom)}" style="flex:1"><b style="width:${i < n ? 100 : 0}%"></b></i>`).join("")}</div>`
@@ -184,14 +184,18 @@ function carteResultats(s) {
   // Un site signé compte une seule fois : par le montant de son projet s'il existe, sinon par celui de sa fiche prospect.
   const signeEnCours = E.projetsActifs(espace).reduce((n, p) => n + (Number(p.montant) || 0), 0) + signesSansProjet(s).reduce((n, p) => n + valeurProspect(p), 0)
   const potentiel = c.enJeu + signeEnCours
-  const developpes = espace.projets.filter((p) => E.jalonsFaits(p) >= 3).length // site V1 fini (jalon 3), envoyé ou non
-  const envoyes = espace.projets.filter((p) => E.jalonsFaits(p) >= 4).length // site envoyé au client (jalon 4)
+  const avec = (n) => espace.projets.filter((p) => E.jalonsFaits(p) >= n)
+  const developpes = avec(3).length // site V1 fini (jalon 3), envoyé ou non
+  const envoyes = avec(4).length // site envoyé au client (jalon 4)
+  const retours = avec(5).length // le client a répondu à l'e-mail (jalon 5)
+  const vendus = avec(6) // le site est vendu (jalon 6)
+  const caVendu = vendus.reduce((n, p) => n + (Number(p.montant) || 0), 0)
   const tuile = (titre, valeur, detail, couleur = "") => `<div class="stat-projet"><div class="surtitre">${titre}</div><div class="valeur" ${couleur ? `style="color:${couleur}"` : ""}>${valeur}</div><div class="detail">${detail}</div></div>`
   return `<div class="carte stats-projets" aria-label="Résultats de la prospection">
     ${tuile("Sites envoyés", envoyes, developpes ? `sur ${developpes} site${developpes > 1 ? "s" : ""} développé${developpes > 1 ? "s" : ""}` : "aucun site développé pour l'instant")}
-    ${tuile("Retours clients", c.reponses, c.contactes >= 10 ? `${Math.round(c.tauxReponse * 100)} % des prospects contactés` : `sur ${pluriel(c.contactes, "prospect")} contacté${c.contactes > 1 ? "s" : ""}`)}
-    ${tuile("Sites vendus", c.nbSignes, c.nbSignes ? "depuis la prospection" : "pas encore de signature", "var(--vert)")}
-    ${tuile("CA potentiel", euros(potentiel), `${euros(c.enJeu)} en discussion · ${euros(signeEnCours)} signés en cours`, "var(--bleu-texte)")}
+    ${tuile("Retours clients", retours, envoyes >= 10 ? `${Math.round((retours / envoyes) * 100)} % des sites envoyés` : `sur ${pluriel(envoyes, "site")} envoyé${envoyes > 1 ? "s" : ""}`)}
+    ${tuile("Sites vendus", vendus.length, vendus.length ? `${euros(caVendu)} vendus` : "pas encore de vente", "var(--vert)")}
+    ${tuile("CA potentiel", euros(potentiel), `${euros(c.enJeu)} en discussion · ${euros(signeEnCours)} en projets`, "var(--bleu-texte)")}
   </div>`
 }
 

@@ -1,6 +1,7 @@
 // Les actions de l'espace de travail : tâches, projets, notes, agenda, relais, ajout rapide, recherche.
 
 import * as api from "./api.js"
+import { pluieDeBillets } from "./billets.js"
 import { Editeur } from "./editeur.js"
 import * as E from "./espace.js"
 import { dateCourte, esc, euros } from "./outils.js"
@@ -186,7 +187,13 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, mascotte }
       const avant = E.jalonsFaits(p)
       const apres = avant === n ? n - 1 : n
       E.ecrire("projets", p.id, { etape: String(apres) }, { trace: apres > avant ? `a franchi « ${E.JALONS[apres - 1]} » sur ${p.nom}` : `a annulé « ${E.JALONS[avant - 1]} » sur ${p.nom}` })
+      const r = el.getBoundingClientRect()
       rendre()
+      // Le site est vendu : on fête ça.
+      if (apres === E.JALONS.length && avant < apres) {
+        pluieDeBillets(r.left + r.width / 2, r.top + r.height / 2)
+        toast("Bravo, site vendu ! 🎉")
+      }
     },
     "t-cocher"(el) {
       const t = trouver("taches", el.dataset.id)

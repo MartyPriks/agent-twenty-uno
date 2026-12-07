@@ -618,7 +618,8 @@ select.champ { appearance: none; -webkit-appearance: none; min-height: 46px; pad
 .puce.balle { padding-left: 4px !important; }
 .progres { display: flex; gap: 3px; height: 8px; margin: 4px 0; }
 .progres i { background: #ececf1; border-radius: 4px; overflow: hidden; min-width: 6px; }
-.progres b { display: block; height: 100%; background: var(--vert); transition: width 0.4s; }
+.progres b { display: block; height: 100%; background: var(--bleu); transition: width 0.4s, background 0.3s; }
+.progres.avance b { background: var(--vert); }
 .bandeau { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; padding: 16px 20px; background: var(--vert-pale); box-shadow: none; border: 0; }
 .retour { display: inline-flex; align-items: center; gap: 7px; color: var(--doux); font-weight: 500; font-size: 14px; min-height: 34px; margin-bottom: 8px; }
 .app > .retour { display: flex; width: max-content; }
@@ -631,8 +632,20 @@ select.champ { appearance: none; -webkit-appearance: none; min-height: 46px; pad
 .jalon { display: flex; align-items: flex-start; gap: 10px; min-height: 52px; padding: 10px 12px; border-radius: var(--rayon-s); background: #f4f4f7; text-align: left; font-size: 13.5px; line-height: 1.3; color: var(--doux); transition: background .15s, color .15s; }
 .jalon:hover { background: #ececf1; }
 .jalon-rond { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; background: #fff; font-size: 12px; font-weight: 600; color: var(--pale); box-shadow: inset 0 0 0 1px var(--ligne); }
-.jalon.fait { background: var(--vert-pale); color: var(--vert-texte); }
-.jalon.fait .jalon-rond { background: var(--vert); color: #fff; box-shadow: none; }
+.jalon.fait { background: var(--bleu-pale); color: var(--bleu-texte); }
+.jalon.fait .jalon-rond { background: var(--bleu); color: #fff; box-shadow: none; }
+.jalons.avance .jalon.fait { background: var(--vert-pale); color: var(--vert-texte); }
+.jalons.avance .jalon.fait .jalon-rond { background: var(--vert); }
+/* Site vendu : toute la carte passe au vert clair, les textes restent lisibles. */
+.carte.vendu { background: linear-gradient(180deg, #e3f6ee 0%, #eaf8f2 100%); border-color: rgba(31, 169, 113, 0.22); }
+.carte.vendu .progres i { background: rgba(255, 255, 255, 0.75); }
+.carte.vendu .puce { background: rgba(255, 255, 255, 0.75); }
+.carte.vendu .puce.vert { background: #fff; }
+.carte.vendu .jalon { background: rgba(255, 255, 255, 0.6); }
+.carte.vendu .jalon:hover { background: rgba(255, 255, 255, 0.85); }
+.carte.vendu .jalons.avance .jalon.fait { background: #fff; }
+.carte.vendu .jalon-rond { box-shadow: inset 0 0 0 1px rgba(31, 169, 113, 0.25); }
+.carte.vendu .titre-saisie:hover, .carte.vendu .titre-saisie:focus { background: rgba(255, 255, 255, 0.7); }
 @media (max-width: 1000px) { .jalons { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .jalons { grid-template-columns: minmax(0, 1fr); } }
 /* Carte des résultats sur la page Projets : quatre chiffres côte à côte, deux par ligne sur téléphone. */

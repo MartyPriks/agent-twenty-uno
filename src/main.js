@@ -3,7 +3,7 @@
 import { actionsEspace } from "./actions-espace.js"
 import * as api from "./api.js"
 import { brancher, rejouer, nombreEnvois } from "./espace.js"
-import { etatAgent, energie, PHRASES_CLIC, phraseAgent, prochaineTournee } from "./calculs.js"
+import { depenseDuJour, etatAgent, energie, PHRASES_CLIC, phraseAgent, prochaineTournee } from "./calculs.js"
 import { maintenantParis } from "./outils.js"
 import { barre, etatEnvoi, lateral, nav, vueAgenda, vueAujourdhui, vueFeuille, vueNotes, vueProjet, vueProjets } from "./vues-espace.js"
 import { prospectDeTache, vueAgent, vueBienvenue, vueErreur, vueFiche, vueProspects } from "./vues.js"
@@ -489,9 +489,9 @@ const actions = {
   },
   async credits() {
     const v = Number($("#champ-credits").value)
-    if (!(v >= 0)) return toast("Indiquez un montant en dollars")
+    if (!(v > 0)) return toast("Indique ton solde en dollars, par exemple 12.30")
     try {
-      s.donnees.reglages = await api.recharger(v)
+      s.donnees.reglages = await api.recharger(v + depenseDuJour(s.donnees.journal))
       rendre()
       toast("⚡ Énergie mise à jour")
       mascotte?.saute(1)

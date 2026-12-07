@@ -192,7 +192,7 @@ export function carteTodo(s) {
   return `<div class="carte todo">
     <div class="surtitre">La prospection du jour<span>${taches.length ? `${faites}/${taches.length}` : ""}</span></div>
     ${todo?.resume ? `<p class="sous" style="margin-bottom:6px">${esc(todo.resume)}</p>` : ""}
-    ${lignes || '<p class="vide">Rien de prévu. La liste arrive chaque matin de semaine avec la tournée de l\'agent.</p>'}
+    ${lignes || '<p class="vide">Rien de prévu. La liste arrive le lundi, le mercredi et le vendredi matin avec la tournée de l\'agent.</p>'}
     ${todo?.conseil ? `<div class="conseil">💡 ${esc(todo.conseil)}</div>` : ""}
   </div>`
 }
@@ -354,7 +354,7 @@ export function vueRappels(s) {
       <div class="col-5 pile">
         ${formulaireRappel(s)}
         <div class="carte"><div class="surtitre">Comment ça marche</div>
-          <p class="sous">Chaque matin de semaine, l'agent met en tête de son e-mail les rappels en retard et ceux dont l'échéance approche (selon le nombre de jours choisi). Le vendredi, il prévient aussi de ce qui tombe le week-end. Un rappel revient chaque matin jusqu'à ce que vous le cochiez.</p>
+          <p class="sous">Le lundi, le mercredi et le vendredi, l'agent met en tête de son e-mail les rappels en retard et ceux dont l'échéance approche (selon le nombre de jours choisi). Il prévient aussi de ce qui tombe avant son prochain passage. Un rappel revient dans chaque e-mail jusqu'à ce que vous le cochiez. Les autres jours, il reste visible ici.</p>
         </div>
       </div>
     </div>`
@@ -426,8 +426,8 @@ function reglages(s) {
     </div>
     <div class="bloc" style="background:#f7f7fa;margin-bottom:12px">
       <h4>Crédits Claude</h4>
-      <p class="sous" style="margin-bottom:10px">Il reste environ <b>${dollars(e.reste)}</b> sur ${dollars(e.credits)} (depuis le ${esc(dateCourte(s.donnees.reglages.depuis))}). Après une recharge sur la console Claude, indiquez ici le nouveau solde :</p>
-      <div style="display:flex;gap:8px"><input class="champ" id="champ-credits" type="number" min="0" step="0.01" placeholder="Solde en dollars, ex. 20" style="flex:1"><button class="bouton petit" data-action="credits">Enregistrer</button></div>
+      <p class="sous" style="margin-bottom:10px">Il reste environ <b>${dollars(e.reste)}</b>. C'est une estimation : le vrai solde est sur <a href="https://platform.claude.com/settings/billing" target="_blank" rel="noopener">la console Claude</a>. Recopie-le ici pour remettre le compteur juste :</p>
+      <div style="display:flex;gap:8px"><input class="champ" id="champ-credits" type="number" min="0" step="0.01" placeholder="Solde en dollars, ex. 12.30" style="flex:1"><button class="bouton petit" data-action="credits">Enregistrer</button></div>
     </div>
     <button class="puce" data-action="deconnecter">Déconnecter cet appareil</button>
     <p class="sous" style="margin-top:14px;font-size:12px">Mascotte : <a href="https://sketchfab.com/3d-models/3d-jelly-blob-735bc16dbf73482587223c41629a3265" target="_blank" rel="noopener">« 3D Jelly Blob »</a> de harish.monolith, sous licence <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Allégée, avec des yeux, des joues et une bouche ajoutés.</p>

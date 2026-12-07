@@ -18,18 +18,27 @@ export function journalDuJour(journal, aujourdhui) {
 }
 export const dernierJournal = (journal) => journal[journal.length - 1] || null
 
-/** Quand l'agent repart : « ce matin », « demain matin » ou « lundi matin » (il tourne du lundi au vendredi à 6 h 17). */
-export function prochaineTournee() {
-  const m = maintenantParis()
+/** Les jours où l'agent tourne, à 6 h 17 : lundi, mercredi, vendredi (comme dans son workflow GitHub). */
+const JOURS_TOURNEE = [1, 3, 5]
+
+/** Quand l'agent repart : « ce matin », « demain matin » ou « mercredi matin ». */
+export function prochaineTournee(m = maintenantParis()) {
   const avant = m.heure * 60 + m.minute < 6 * 60 + 17
-  if (m.jour >= 1 && m.jour <= 5 && avant) return "ce matin"
-  if (m.jour >= 1 && m.jour <= 4) return "demain matin"
-  return "lundi matin"
+  if (JOURS_TOURNEE.includes(m.jour) && avant) return "ce matin"
+  let dans = 1
+  while (!JOURS_TOURNEE.includes((m.jour + dans) % 7)) dans++
+  return dans === 1 ? "demain matin" : `${["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"][(m.jour + dans) % 7]} matin`
 }
+
+/** Les 20 $ achetés le 4 décembre 2026, moins l'essai de ce jour-là. Sert tant qu'aucun solde n'a été saisi. */
+const CREDITS_DEPART = 19.3
+
+/** Ce que l'agent a déjà dépensé aujourd'hui : un solde saisi maintenant en tient déjà compte. */
+export const depenseDuJour = (journal) => journal.filter((j) => j.date === maintenantParis().date).reduce((n, j) => n + (Number(j.usd) || 0), 0)
 
 /** Les crédits Claude restants, d'après ce que l'agent a dépensé depuis la dernière recharge. */
 export function energie(journal, reglages) {
-  const credits = Number(reglages?.credits) || 20
+  const credits = Number(reglages?.credits) || CREDITS_DEPART
   const depuis = reglages?.depuis || "2000-01-01"
   const depense = journal.filter((j) => j.date >= depuis).reduce((n, j) => n + (Number(j.usd) || 0), 0)
   const reste = Math.max(0, credits - depense)
@@ -48,7 +57,7 @@ export function etatAgent({ journal, energie: e }) {
   if (e.pct < 0.12) return { etat: "fatigue", libelle: "À recharger" }
   if (weekend) return { etat: "dort", libelle: "Week-end" }
   if (minutes < 6 * 60 + 15 || minutes >= 22 * 60) return { etat: "dort", libelle: "Dort" }
-  if (!duJour && minutes < 7 * 60 + 30) return { etat: "cherche", libelle: "En train de chercher" }
+  if (!duJour && JOURS_TOURNEE.includes(m.jour) && minutes < 7 * 60 + 30) return { etat: "cherche", libelle: "En train de chercher" }
   if (duJour && duJour.prospects?.length) return { etat: "content", libelle: "Tournée finie" }
   return { etat: "eveille", libelle: duJour ? "Tournée finie" : "En pause" }
 }
@@ -60,8 +69,8 @@ export function phraseAgent({ journal, energie: e, prospects, etat }) {
   if (!journal.length) {
     const n = prospects.length
     return n
-      ? `J'ai déjà trouvé <b>${n} prospect${n > 1 ? "s" : ""}</b>. Dès ma prochaine tournée de <b>6 h 17</b>, vous verrez ici tout ce que je fais chaque matin.`
-      : "Salut ! Ma première tournée part à <b>6 h 17</b>. Vous verrez ici tout ce que je fais chaque matin."
+      ? `J'ai déjà trouvé <b>${n} prospect${n > 1 ? "s" : ""}</b>. Dès ma prochaine tournée de <b>6 h 17</b>, vous verrez ici tout ce que je fais.`
+      : "Salut ! Ma première tournée part à <b>6 h 17</b>. Vous verrez ici tout ce que je fais."
   }
   if (etat === "fatigue") return `Il me reste <b>${Math.round(e.pct * 100)} %</b> d'énergie. Pensez à recharger mes crédits Claude, sinon je m'arrête.`
   if (duJour) {
@@ -73,7 +82,7 @@ export function phraseAgent({ journal, energie: e, prospects, etat }) {
   if (etat === "cherche") return "Je suis en pleine tournée… Revenez vers <b>7 h 30</b>, le récap sera prêt."
   const aNoter = prospects.filter((p) => p.statut === "À voir" && !p.avis).length
   if (m.jour === 0 || m.jour === 6) return `C'est le week-end, je recharge mes batteries. Retour <b>lundi à 6 h 17</b>.${aNoter ? ` Il reste ${aNoter} prospect${aNoter > 1 ? "s" : ""} à noter, si vous avez 5 minutes.` : ""}`
-  if (etat === "dort") return "Zzz… Je repars à <b>6 h 17</b>."
+  if (etat === "dort") return `Zzz… Je repars ${prochaineTournee()} à <b>6 h 17</b>.`
   return aNoter ? `Il reste <b>${aNoter} prospect${aNoter > 1 ? "s" : ""}</b> à noter. Chaque avis m'aide à mieux choisir.` : `Tout est noté, merci ! Je repars ${prochaineTournee()} à <b>6 h 17</b>.`
 }
 

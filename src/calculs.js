@@ -115,6 +115,7 @@ export function chiffresSuivi(prospects, aujourdhui) {
   const semaine = prospects.filter((p) => p.dernierContact && p.dernierContact >= lundi)
   return {
     contactes: contactes.length,
+    reponses: reponses.length,
     tauxReponse: contactes.length ? reponses.length / contactes.length : 0,
     enJeu: enJeu.reduce((n, p) => n + valeurProspect(p), 0),
     nbEnJeu: enJeu.length,

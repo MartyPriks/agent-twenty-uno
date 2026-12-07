@@ -100,9 +100,9 @@ const G = "pdemogalet", B = "pdemobollu", V = "pdemovelos"
 
 const espace = {
   projets: [
-    O(G, { nom: "Galet Doux céramique", client: "Inès Valmorin", balle: "Martin", balleDepuis: jour(-1), qui: "Les deux", echeance: jour(18), montant: "2800", encaisse: "1120", contact: "Inès · 06 00 00 00 00 · ines@exemple.fr", liens: "Maquette https://www.figma.com\nPhotos du client https://drive.google.com", prospect: "d10", termineLe: "" }, -8),
-    O(B, { nom: "Bol Lunaire", client: "Kenji et Louise", balle: "Client", balleDepuis: jour(-6), qui: "Martin", echeance: jour(32), montant: "3200", encaisse: "0", contact: "bonjour@exemple.fr", liens: "", prospect: "d9", termineLe: "" }, -6, "Martin"),
-    O(V, { nom: "Twenty Uno : nos réseaux", client: "", balle: "Nino", balleDepuis: jour(0), qui: "Nino", echeance: "", montant: "", encaisse: "", contact: "", liens: "", prospect: "", termineLe: "" }, -2),
+    O(G, { nom: "Galet Doux céramique", etape: "3", client: "Inès Valmorin", balle: "Martin", balleDepuis: jour(-1), qui: "Les deux", echeance: jour(18), montant: "2800", encaisse: "1120", contact: "Inès · 06 00 00 00 00 · ines@exemple.fr", liens: "Maquette https://www.figma.com\nPhotos du client https://drive.google.com", prospect: "d10", termineLe: "" }, -8),
+    O(B, { nom: "Bol Lunaire", etape: "4", client: "Kenji et Louise", balle: "Client", balleDepuis: jour(-6), qui: "Martin", echeance: jour(32), montant: "3200", encaisse: "0", contact: "bonjour@exemple.fr", liens: "", prospect: "d9", termineLe: "" }, -6, "Martin"),
+    O(V, { nom: "Twenty Uno : nos réseaux", etape: "1", client: "", balle: "Nino", balleDepuis: jour(0), qui: "Nino", echeance: "", montant: "", encaisse: "", contact: "", liens: "", prospect: "", termineLe: "" }, -2),
   ],
   taches: [
     T(G, "Cadrage", "Appel de cadrage : objectif du site, pages, exemples qu'il aime", fait(-8, "Nino")), T(G, "Cadrage", "Envoyer le devis", fait(-8, "Nino")), T(G, "Cadrage", "Devis signé et acompte encaissé", fait(-7, "Martin")),

@@ -154,9 +154,19 @@ BOUTIQUE.Développement.push("Conditions de vente et droit de rétractation", "P
 export const MODELES = { vitrine: { nom: "Site vitrine", etapes: VITRINE }, boutique: { nom: "Boutique", etapes: BOUTIQUE }, vide: { nom: "Sans liste", etapes: {} } }
 
 /** Crée un projet et, d'un coup, toutes les tâches de son modèle. */
+/** Le suivi d'un site, du choix du prospect à l'envoi du mail. Indépendant des étapes et des tâches ci-dessous.
+ *  Gardé dans le champ « etape » du projet (que le tableau sait déjà enregistrer) : le nombre de jalons franchis, de 0 à 4. */
+export const JALONS = [
+  "Prospect sélectionné pour développement",
+  "Charte graphique récupérée, triée ou créée",
+  "Site internet V1 développé (desktop + mobile)",
+  "Site envoyé au client par mail",
+]
+export const jalonsFaits = (p) => Math.min(JALONS.length, Math.max(0, Math.floor(Number(p.etape) || 0)))
+
 export function creerProjet({ nom, client = "", montant = "", contact = "", prospect = "", modele = "vitrine" }, moi, aujourdhui) {
   const id = nouvelId("projets")
-  ecrire("projets", id, { nom, client, montant, contact, prospect, balle: moi, balleDepuis: aujourdhui, qui: "Les deux" }, { trace: `a créé le projet ${nom}` })
+  ecrire("projets", id, { nom, client, montant, contact, prospect, etape: "1", balle: moi, balleDepuis: aujourdhui, qui: "Les deux" }, { trace: `a créé le projet ${nom}` })
   let ordre = 0
   for (const [etape, taches] of Object.entries(MODELES[modele].etapes)) for (const titre of taches) ecrire("taches", nouvelId("taches"), { projet: id, titre, etape, ordre: ++ordre })
   return id

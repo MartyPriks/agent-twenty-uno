@@ -178,6 +178,16 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, mascotte }
       rendre()
     },
     regler: (el) => regler(el.dataset.table, el.dataset.id, el.dataset.col, el.dataset.valeur),
+    // Un clic franchit le jalon (et ceux d'avant) ; un second clic sur le dernier franchi le défait.
+    jalon(el) {
+      const p = trouver("projets", el.dataset.id)
+      if (!p) return
+      const n = Number(el.dataset.valeur)
+      const avant = E.jalonsFaits(p)
+      const apres = avant === n ? n - 1 : n
+      E.ecrire("projets", p.id, { etape: String(apres) }, { trace: apres > avant ? `a franchi « ${E.JALONS[apres - 1]} » sur ${p.nom}` : `a annulé « ${E.JALONS[avant - 1]} » sur ${p.nom}` })
+      rendre()
+    },
     "t-cocher"(el) {
       const t = trouver("taches", el.dataset.id)
       if (!t) return

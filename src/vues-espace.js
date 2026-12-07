@@ -1,6 +1,6 @@
 // Les écrans de l'espace de travail : navigation, Aujourd'hui, Projets, Notes, Agenda, ajout rapide, recherche.
 
-import { aNoter, energie, quandRappel, rappelsDus, relanceDue } from "./calculs.js"
+import { aNoter, chiffresSuivi, energie, quandRappel, rappelsDus, relanceDue, valeurProspect } from "./calculs.js"
 import { casesDe, BOUTONS, extrait } from "./editeur.js"
 import * as E from "./espace.js"
 import { dateAvecAnnee, dateCourte, dateLongue, ecartJours, esc, escLiens, euros, ilYa, jourParis, pluriel, plusJours } from "./outils.js"
@@ -87,6 +87,11 @@ const balle = (p, s) => {
   const n = depuisBalle(p, s.aujourdhui)
   return p.balle ? `<span class="puce balle ${p.balle === "Client" && n >= 5 ? "orange" : ""}">${balleCourte(p)} ${p.balle === "Client" ? "Chez le client" : `À ${esc(p.balle)} de jouer`}${n ? ` · ${n} j` : ""}</span>` : ""
 }
+/** La barre d'avancement d'un site : quatre jalons, du prospect choisi au mail envoyé. */
+const progresJalons = (p) => {
+  const n = E.jalonsFaits(p)
+  return `<div class="progres" role="img" aria-label="Avancement du site : ${n} jalon${n > 1 ? "s" : ""} sur ${E.JALONS.length}">${E.JALONS.map((nom, i) => `<i title="${i + 1}. ${esc(nom)}" style="flex:1"><b style="width:${i < n ? 100 : 0}%"></b></i>`).join("")}</div>`
+}
 const progres = (a) =>
   `<div class="progres" role="img" aria-label="${a.faites} tâches faites sur ${a.total}">${a.etapes.map((e) => `<i title="${esc(e.nom)} : ${e.faites}/${e.total}" style="flex:${e.total}"><b style="width:${(e.faites / e.total) * 100}%"></b></i>`).join("")}</div>`
 
@@ -166,9 +171,28 @@ function carteProjet(p, s) {
   const reste = E.resteAEncaisser(p)
   return `<button class="carte projet" data-action="projet" data-id="${esc(p.id)}">
     <span class="projet-nom">${esc(p.nom)}</span><span class="prospect-lieu">${esc(p.client || (a.encours ? a.encours.nom : ""))}</span>
-    ${a.total ? `${progres(a)}<span class="projet-suite">${a.prochaine ? `<b>${esc(a.encours?.nom || "À faire")}</b> · ${esc(a.prochaine.titre)}` : "Toutes les tâches sont faites."}</span>` : '<span class="projet-suite">Pas encore de tâche.</span>'}
+    ${progresJalons(p)}<span class="projet-suite"><b>${E.jalonsFaits(p)}/${E.JALONS.length}</b> · ${E.jalonsFaits(p) ? esc(E.JALONS[E.jalonsFaits(p) - 1]) : "Pas encore commencé"}</span>
+    ${a.total ? `<span class="projet-suite">${a.prochaine ? `<b>${esc(a.encours?.nom || "À faire")}</b> · ${esc(a.prochaine.titre)}` : "Toutes les tâches sont faites."}</span>` : '<span class="projet-suite">Pas encore de tâche.</span>'}
     <span class="puces">${balle(p, s)}${p.echeance ? `<span class="puce">Livraison ${echeance(p.echeance, s.aujourdhui)}</span>` : ""}${reste ? `<span class="puce vert">${euros(reste)} à encaisser</span>` : ""}</span>
   </button>`
+}
+
+/** Les résultats de la prospection, d'un coup d'œil : sites envoyés, retours, ventes, et ce que ça peut rapporter. */
+function carteResultats(s) {
+  const { espace, prospects } = s.donnees
+  const c = chiffresSuivi(prospects, s.aujourdhui)
+  // Un site signé compte une seule fois : par le montant de son projet s'il existe, sinon par celui de sa fiche prospect.
+  const signeEnCours = E.projetsActifs(espace).reduce((n, p) => n + (Number(p.montant) || 0), 0) + signesSansProjet(s).reduce((n, p) => n + valeurProspect(p), 0)
+  const potentiel = c.enJeu + signeEnCours
+  const developpes = espace.projets.filter((p) => E.jalonsFaits(p) >= 3).length // site V1 fini (jalon 3), envoyé ou non
+  const envoyes = espace.projets.filter((p) => E.jalonsFaits(p) >= 4).length // site envoyé au client (jalon 4)
+  const tuile = (titre, valeur, detail, couleur = "") => `<div class="stat-projet"><div class="surtitre">${titre}</div><div class="valeur" ${couleur ? `style="color:${couleur}"` : ""}>${valeur}</div><div class="detail">${detail}</div></div>`
+  return `<div class="carte stats-projets" aria-label="Résultats de la prospection">
+    ${tuile("Sites envoyés", envoyes, developpes ? `sur ${developpes} site${developpes > 1 ? "s" : ""} développé${developpes > 1 ? "s" : ""}` : "aucun site développé pour l'instant")}
+    ${tuile("Retours clients", c.reponses, c.contactes >= 10 ? `${Math.round(c.tauxReponse * 100)} % des prospects contactés` : `sur ${pluriel(c.contactes, "prospect")} contacté${c.contactes > 1 ? "s" : ""}`)}
+    ${tuile("Sites vendus", c.nbSignes, c.nbSignes ? "depuis la prospection" : "pas encore de signature", "var(--vert)")}
+    ${tuile("CA potentiel", euros(potentiel), `${euros(c.enJeu)} en discussion · ${euros(signeEnCours)} signés en cours`, "var(--bleu-texte)")}
+  </div>`
 }
 
 export function vueProjets(s) {
@@ -179,6 +203,7 @@ export function vueProjets(s) {
   const du = espace.projets.reduce((n, p) => n + E.resteAEncaisser(p), 0)
   const signes = signesSansProjet(s)
   return `<div class="tete"><div><h2 class="section">Les <b>projets</b></h2>${du ? `<p class="sous">${euros(du)} à encaisser</p>` : ""}</div><button class="bouton petit" data-action="ajouter" data-valeur="projet">${icone(I.plus, 16)} Nouveau projet</button></div>
+    ${carteResultats(s)}
     ${signes.map((p) => `<div class="carte bandeau"><span><b>${esc(p.nom)}</b> a signé. On ouvre son projet ?</span><button class="bouton petit" data-action="signe-projet" data-id="${esc(p.id)}">Créer le projet</button></div>`).join("")}
     ${actifs.length ? `<div class="cartes">${actifs.map((p) => carteProjet(p, s)).join("")}</div>` : `<div class="carte"><div class="titre-carte">Aucun projet en cours</div><p class="sous">Créez-en un : toutes les étapes d'un site sont déjà prêtes, du cadrage à la facture de solde. Il n'y a plus qu'à cocher.</p></div>`}
     ${finis.length ? `<div style="margin-top:22px">${repli(s, "finis", `Terminés (${finis.length})`, `<div class="cartes">${finis.map((p) => carteProjet(p, s)).join("")}</div>`)}</div>` : ""}`
@@ -222,7 +247,9 @@ export function vueProjet(s) {
         <input class="titre-saisie" aria-label="Nom du projet" ${auto("projets", p, "nom", 'maxlength="120" placeholder="Nom du projet" autocomplete="off" enterkeyhint="done"')} value="${esc(p.nom)}">
         <span class="titre-crayon" aria-hidden="true">${icone(I.crayon, 16)}</span>
       </label>
-      ${a.total ? `${progres(a)}<p class="sous">${a.faites} tâches faites sur ${a.total}${a.encours ? ` · étape en cours : <b>${esc(a.encours.nom)}</b>` : ""}</p>` : ""}
+      ${progresJalons(p)}
+      <div class="jalons" role="group" aria-label="Avancement du site">${E.JALONS.map((nom, i) => `<button type="button" class="jalon ${i < E.jalonsFaits(p) ? "fait" : ""}" data-action="jalon" data-id="${esc(p.id)}" data-valeur="${i + 1}" aria-pressed="${i < E.jalonsFaits(p)}"><span class="jalon-rond">${i < E.jalonsFaits(p) ? icone(I.coche, 12) : i + 1}</span><span>${esc(nom)}</span></button>`).join("")}</div>
+      ${a.total ? `<p class="sous">Tâches : ${a.faites} faites sur ${a.total}${a.encours ? ` · étape en cours : <b>${esc(a.encours.nom)}</b>` : ""}</p>` : ""}
       <div class="balle-ligne"><span class="etiquette">La balle est chez</span>${segment("projets", p, "balle", [["Martin", "Martin"], ["Nino", "Nino"], ["Client", "le client"]])}<span class="sous">${p.balleDepuis ? `depuis ${depuisBalle(p, s.aujourdhui) ? pluriel(depuisBalle(p, s.aujourdhui), "jour") : "aujourd'hui"}` : ""}</span></div>
     </div>
     <div class="grille">
@@ -237,7 +264,7 @@ export function vueProjet(s) {
           ${liens.length ? `<div class="liens" style="margin-bottom:14px">${liens.map((l) => `<a class="puce bleu" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.nom)}</a>`).join("")}</div>` : ""}
           <div class="deux-champs"><div><label class="etiquette" for="projets-client">Client</label><input class="champ" ${auto("projets", p, "client", 'maxlength="120"')} value="${esc(p.client)}"></div>
             <div><label class="etiquette" for="projets-echeance">Livraison</label><input class="champ" type="date" ${auto("projets", p, "echeance")} value="${esc(p.echeance)}"></div></div>
-          <div class="deux-champs"><div><label class="etiquette" for="projets-montant">Montant (€)</label><input class="champ" type="number" min="0" step="50" inputmode="numeric" ${auto("projets", p, "montant")} value="${esc(p.montant)}"></div>
+          <div class="deux-champs"><div><label class="etiquette" for="projets-montant">CA potentiel (€)</label><input class="champ" type="number" min="0" step="50" inputmode="numeric" ${auto("projets", p, "montant")} value="${esc(p.montant)}"></div>
             <div><label class="etiquette" for="projets-encaisse">Encaissé (€)</label><input class="champ" type="number" min="0" step="50" inputmode="numeric" ${auto("projets", p, "encaisse")} value="${esc(p.encaisse)}"></div></div>
           <label class="etiquette" for="projets-contact">Contact</label><input class="champ" ${auto("projets", p, "contact", 'maxlength="300"')} value="${esc(p.contact)}" placeholder="Nom, téléphone, e-mail">
           <label class="etiquette" for="projets-liens">Liens <span>un par ligne</span></label><textarea class="champ" ${auto("projets", p, "liens", 'maxlength="3000"')} placeholder="Maquette https://…&#10;Drive du client https://…">${esc(p.liens)}</textarea>
@@ -361,7 +388,7 @@ function feuilleAjout(s) {
     tache: `${qui}<div class="deux-champs"><div><label class="etiquette" for="ajout-date">Pour le</label>${champ("date", "", 'type="date"')}</div>${projet}</div>`,
     rdv: `${qui}<div class="deux-champs"><div><label class="etiquette" for="ajout-date">Date</label>${champ("date", "", 'type="date"')}</div><div class="deux-champs serre"><div><label class="etiquette" for="ajout-debut">De</label>${champ("debut", "", 'type="time"')}</div><div><label class="etiquette" for="ajout-fin">À</label>${champ("fin", "", 'type="time"')}</div></div></div><div class="deux-champs"><div><label class="etiquette" for="ajout-lieu">Lieu ou lien</label>${champ("lieu", "", 'maxlength="300"')}</div>${projet}</div>`,
     note: `<div style="margin-top:14px">${projet}</div>`,
-    projet: `<div class="deux-champs"><div><label class="etiquette" for="ajout-client">Client</label>${champ("client", "", 'maxlength="120"')}</div><div><label class="etiquette" for="ajout-montant">Montant (€)</label>${champ("montant", "", 'type="number" min="0" step="50" inputmode="numeric"')}</div></div><label class="etiquette">Les étapes à cocher</label><div class="segment">${Object.entries(E.MODELES).map(([k, m]) => `<button type="button" data-action="ajout-modele" data-valeur="${k}" class="${(f.modele || "vitrine") === k ? "actif" : ""}">${m.nom}</button>`).join("")}</div>`,
+    projet: `<div class="deux-champs"><div><label class="etiquette" for="ajout-client">Client</label>${champ("client", "", 'maxlength="120"')}</div><div><label class="etiquette" for="ajout-montant">CA potentiel (€)</label>${champ("montant", "", 'type="number" min="0" step="50" inputmode="numeric"')}</div></div><label class="etiquette">Les étapes à cocher</label><div class="segment">${Object.entries(E.MODELES).map(([k, m]) => `<button type="button" data-action="ajout-modele" data-valeur="${k}" class="${(f.modele || "vitrine") === k ? "actif" : ""}">${m.nom}</button>`).join("")}</div>`,
   }[f.type]
   return `${teteFeuille("Ajouter")}<form class="bloc" data-form="ajout">
     <div class="segment large">${types.map(([t, n]) => `<button type="button" data-action="ajout-type" data-valeur="${t}" class="${f.type === t ? "actif" : ""}">${n}</button>`).join("")}</div>

@@ -87,10 +87,16 @@ const balle = (p, s) => {
   const n = depuisBalle(p, s.aujourdhui)
   return p.balle ? `<span class="puce balle ${p.balle === "Client" && n >= 5 ? "orange" : ""}">${balleCourte(p)} ${p.balle === "Client" ? "Chez le client" : `À ${esc(p.balle)} de jouer`}${n ? ` · ${n} j` : ""}</span>` : ""
 }
+/** Bleu jusqu'au jalon 4, vert dès que le client a répondu (5), fond vert clair quand le site est vendu (6). */
+const etatJalons = (p) => {
+  const n = E.jalonsFaits(p)
+  return n >= 6 ? "avance vendu" : n >= 5 ? "avance" : ""
+}
+
 /** La barre d'avancement d'un site : six jalons, du prospect choisi à la vente. */
 const progresJalons = (p) => {
   const n = E.jalonsFaits(p)
-  return `<div class="progres" role="img" aria-label="Avancement du site : ${n} jalon${n > 1 ? "s" : ""} sur ${E.JALONS.length}">${E.JALONS.map((nom, i) => `<i title="${i + 1}. ${esc(nom)}" style="flex:1"><b style="width:${i < n ? 100 : 0}%"></b></i>`).join("")}</div>`
+  return `<div class="progres ${etatJalons(p)}" role="img" aria-label="Avancement du site : ${n} jalon${n > 1 ? "s" : ""} sur ${E.JALONS.length}">${E.JALONS.map((nom, i) => `<i title="${i + 1}. ${esc(nom)}" style="flex:1"><b style="width:${i < n ? 100 : 0}%"></b></i>`).join("")}</div>`
 }
 const progres = (a) =>
   `<div class="progres" role="img" aria-label="${a.faites} tâches faites sur ${a.total}">${a.etapes.map((e) => `<i title="${esc(e.nom)} : ${e.faites}/${e.total}" style="flex:${e.total}"><b style="width:${(e.faites / e.total) * 100}%"></b></i>`).join("")}</div>`
@@ -169,7 +175,7 @@ const signesSansProjet = (s) => s.donnees.prospects.filter((p) => p.statut === "
 function carteProjet(p, s) {
   const a = E.avancement(s.donnees.espace, p.id)
   const reste = E.resteAEncaisser(p)
-  return `<button class="carte projet" data-action="projet" data-id="${esc(p.id)}">
+  return `<button class="carte projet ${etatJalons(p)}" data-action="projet" data-id="${esc(p.id)}">
     <span class="projet-nom">${esc(p.nom)}</span><span class="prospect-lieu">${esc(p.client || (a.encours ? a.encours.nom : ""))}</span>
     ${progresJalons(p)}<span class="projet-suite"><b>${E.jalonsFaits(p)}/${E.JALONS.length}</b> · ${E.jalonsFaits(p) ? esc(E.JALONS[E.jalonsFaits(p) - 1]) : "Pas encore commencé"}</span>
     ${a.total ? `<span class="projet-suite">${a.prochaine ? `<b>${esc(a.encours?.nom || "À faire")}</b> · ${esc(a.prochaine.titre)}` : "Toutes les tâches sont faites."}</span>` : '<span class="projet-suite">Pas encore de tâche.</span>'}
@@ -246,13 +252,13 @@ export function vueProjet(s) {
   const rdv = espace.agenda.filter((x) => x.genre === "rdv" && x.projet === p.id && x.date >= s.aujourdhui).sort((x, y) => (x.date + x.debut < y.date + y.debut ? -1 : 1))
   const liens = E.liensDe(p)
   return `<button class="retour" data-action="vue" data-valeur="projets">${icone(I.retour)} Projets</button>
-    <div class="carte projet-page">
+    <div class="carte projet-page ${etatJalons(p)}">
       <label class="titre-projet" title="Clique pour changer le nom du projet">
         <input class="titre-saisie" aria-label="Nom du projet" ${auto("projets", p, "nom", 'maxlength="120" placeholder="Nom du projet" autocomplete="off" enterkeyhint="done"')} value="${esc(p.nom)}">
         <span class="titre-crayon" aria-hidden="true">${icone(I.crayon, 16)}</span>
       </label>
       ${progresJalons(p)}
-      <div class="jalons" role="group" aria-label="Avancement du site">${E.JALONS.map((nom, i) => `<button type="button" class="jalon ${i < E.jalonsFaits(p) ? "fait" : ""}" data-action="jalon" data-id="${esc(p.id)}" data-valeur="${i + 1}" aria-pressed="${i < E.jalonsFaits(p)}"><span class="jalon-rond">${i < E.jalonsFaits(p) ? icone(I.coche, 12) : i + 1}</span><span>${esc(nom)}</span></button>`).join("")}</div>
+      <div class="jalons ${etatJalons(p)}" role="group" aria-label="Avancement du site">${E.JALONS.map((nom, i) => `<button type="button" class="jalon ${i < E.jalonsFaits(p) ? "fait" : ""}" data-action="jalon" data-id="${esc(p.id)}" data-valeur="${i + 1}" aria-pressed="${i < E.jalonsFaits(p)}"><span class="jalon-rond">${i < E.jalonsFaits(p) ? icone(I.coche, 12) : i + 1}</span><span>${esc(nom)}</span></button>`).join("")}</div>
       ${a.total ? `<p class="sous">Tâches : ${a.faites} faites sur ${a.total}${a.encours ? ` · étape en cours : <b>${esc(a.encours.nom)}</b>` : ""}</p>` : ""}
       <div class="balle-ligne"><span class="etiquette">La balle est chez</span>${segment("projets", p, "balle", [["Martin", "Martin"], ["Nino", "Nino"], ["Client", "le client"]])}<span class="sous">${p.balleDepuis ? `depuis ${depuisBalle(p, s.aujourdhui) ? pluriel(depuisBalle(p, s.aujourdhui), "jour") : "aujourd'hui"}` : ""}</span></div>
     </div>

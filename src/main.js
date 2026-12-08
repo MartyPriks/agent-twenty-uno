@@ -2,7 +2,7 @@
 
 import { actionsEspace } from "./actions-espace.js"
 import * as api from "./api.js"
-import { brancher, rejouer, nombreEnvois } from "./espace.js"
+import { brancher, enAttente, rejouer, nombreEnvois } from "./espace.js"
 import { depenseDuJour, etatAgent, energie, PHRASES_CLIC, phraseAgent, prochaineTournee } from "./calculs.js"
 import { maintenantParis } from "./outils.js"
 import { barre, etatEnvoi, lateral, nav, vueAgenda, vueAujourdhui, vueFeuille, vueNotes, vueProjet, vueProjets } from "./vues-espace.js"
@@ -596,6 +596,30 @@ document.addEventListener("keydown", (e) => {
 const actualiser = (age) => !document.hidden && s.connecte && s.moi && !s.demo && Date.now() - dernierChargement > age && chargerDonnees(true)
 document.addEventListener("visibilitychange", () => actualiser(20_000))
 setInterval(() => actualiser(110_000), 120_000)
+
+// Une nouvelle version est publiée : l'app se recharge toute seule quand on revient dessus. Si on est en train de s'en servir, elle le propose.
+let version = ""
+let versionProposee = ""
+const occupe = () => saisit() || s.fiche || s.feuille || (s.vue === "notes" && s.note) || enAttente() || s.brouillonRappel.titre || [...document.querySelectorAll("form[data-form] input, #champ-consigne")].some((c) => c.value)
+async function mettreAJour() {
+  await Promise.all(["./", "build/main.js", "style.css"].map((f) => fetch(f, { cache: "reload" }))).catch(() => {})
+  location.reload()
+}
+async function verifierVersion(auRetour) {
+  if (document.hidden && version) return
+  const r = await fetch("build/main.js", { method: "HEAD", cache: "no-store" }).catch(() => null)
+  const v = r?.ok && r.headers.get("last-modified")
+  if (!v) return
+  version ||= v
+  if (v === version) return
+  if (auRetour && !occupe()) return mettreAJour()
+  if (v === versionProposee || $(".toast")) return
+  versionProposee = v
+  toast("Nouvelle version de l'app", { nom: "Mettre à jour", faire: mettreAJour })
+}
+document.addEventListener("visibilitychange", () => verifierVersion(true))
+setInterval(verifierVersion, 120_000)
+verifierVersion()
 
 // ─── Démarrage ───────────────────────────────────────────────────────────────
 

@@ -490,6 +490,20 @@ export const messagesProspect = (p, avecLiens = true) =>
       <div class="liens" style="margin-top:10px"><button class="bouton petit clair" data-action="copier" data-texte="${esc(p.message)}">${I.copier.replace("<svg", '<svg width="16" height="16"')} Copier</button>${avecLiens ? liensProspect(p) : ""}</div></div>` : ""}
     ${p.relance ? `<div class="bloc"><h4>Message de relance</h4><div class="message-pret">${esc(p.relance)}</div><div class="liens" style="margin-top:10px"><button class="bouton petit clair" data-action="copier" data-texte="${esc(p.relance)}">Copier</button></div></div>` : ""}`
 
+const lettres = (v) => String(v).normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g, "")
+
+/** Son projet : le voir, le créer, ou relier celui qui porte déjà son nom (pour ne pas l'avoir en double). */
+function boutonsProjet(p, s) {
+  const projets = s.donnees.espace?.projets
+  if (!projets) return ""
+  const sien = projets.find((x) => x.prospect === p.id)
+  if (sien) return `<button class="bouton clair" data-action="projet" data-id="${esc(sien.id)}">Voir le projet</button>`
+  if (["Perdu", "Ne plus contacter"].includes(p.statut) || p.avis === "Pas pour nous") return ""
+  const nom = lettres(p.nom)
+  const proche = projets.find((x) => !x.prospect && !x.termineLe && lettres(x.nom).length > 4 && (nom.includes(lettres(x.nom)) || lettres(x.nom).includes(nom)))
+  return `${proche ? `<button class="bouton" data-action="projet-relier" data-id="${esc(p.id)}" data-projet="${esc(proche.id)}">Relier au projet ${esc(proche.nom)}</button>` : ""}<button class="bouton ${proche ? "clair" : ""}" data-action="projet-prospect" data-id="${esc(p.id)}">Créer un ${proche ? "autre " : ""}projet</button>`
+}
+
 export function vueFiche(p, s) {
   if (!p) return ""
   const sources = p.sources.split(/\s+/).map(lienSur).filter(Boolean)
@@ -500,6 +514,7 @@ export function vueFiche(p, s) {
       <button class="rond fermer" data-action="fermer" aria-label="Fermer">${I.fermer}</button>
     </div>
 
+    <div class="fiche-projet">${boutonsProjet(p, s)}</div>
     <div class="bloc"><h4>Votre avis</h4>${boutonsAvis(p)}</div>
     <div class="bloc"><h4>Où on en est</h4>
       <div class="choix" style="margin-bottom:12px">${STATUTS.map((st) => `<button data-action="statut" data-id="${esc(p.id)}" data-valeur="${st}" class="${p.statut === st ? "actif" : ""}">${st}</button>`).join("")}</div>

@@ -215,7 +215,7 @@ export function vueProjets(s) {
   const signes = signesSansProjet(s)
   return `<div class="tete"><div><h2 class="section">Les <b>projets</b></h2>${du ? `<p class="sous">${euros(du)} à encaisser</p>` : ""}</div><button class="bouton petit" data-action="ajouter" data-valeur="projet">${icone(I.plus, 16)} Nouveau projet</button></div>
     ${carteResultats(s)}
-    ${signes.map((p) => `<div class="carte bandeau"><span><b>${esc(p.nom)}</b> a signé. On ouvre son projet ?</span><button class="bouton petit" data-action="signe-projet" data-id="${esc(p.id)}">Créer le projet</button></div>`).join("")}
+    ${signes.map((p) => `<div class="carte bandeau"><span><b>${esc(p.nom)}</b> a signé. On ouvre son projet ?</span><button class="bouton petit" data-action="projet-prospect" data-id="${esc(p.id)}">Créer le projet</button></div>`).join("")}
     ${actifs.length ? `<div class="cartes">${actifs.map((p) => carteProjet(p, s)).join("")}</div>` : `<div class="carte"><div class="titre-carte">Aucun projet en cours</div><p class="sous">Créez-en un : toutes les étapes d'un site sont déjà prêtes, du cadrage à la facture de solde. Il n'y a plus qu'à cocher.</p></div>`}
     ${finis.length ? `<div style="margin-top:22px">${repli(s, "finis", `Terminés (${finis.length})`, `<div class="cartes">${finis.map((p) => carteProjet(p, s)).join("")}</div>`)}</div>` : ""}`
 }

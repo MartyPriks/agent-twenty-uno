@@ -263,13 +263,27 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, mascotte }
       const reste = E.resteAEncaisser(p, s.donnees.prospects)
       if (fini) toast(reste ? `Bravo ! Il reste ${euros(reste)} à encaisser.` : "Bravo à vous deux !")
     },
-    "signe-projet"(el) {
+    /** Depuis la fiche d'un prospect, ou quand il vient de signer. Une fois signé, on ne devine plus le montant. */
+    "projet-prospect"(el) {
       const p = prospect(el.dataset.id)
       if (!p || espace().projets.some((x) => x.prospect === p.id)) return
-      s.projet = E.creerProjet({ ...projetDepuisProspect(p), montant: p.montant || "", prospect: p.id }, s.moi, s.aujourdhui)
-      if (p.notes) E.ecrire("notes", E.nouvelId("notes"), { titre: `Notes de prospection : ${p.nom}`, texte: p.notes, projet: s.projet })
+      const infos = projetDepuisProspect(p)
+      const id = E.creerProjet({ ...infos, montant: p.statut === "Signé" ? p.montant || "" : infos.montant, prospect: p.id }, s.moi, s.aujourdhui)
+      s.projet = id
+      const avant = s.vue
       aller("projet")
-      toast("Projet créé, avec toutes ses étapes.")
+      toast("Projet créé", {
+        nom: "Annuler",
+        faire() {
+          E.supprimer("projets", id, `a supprimé le projet ${infos.nom}`)
+          aller(avant === "projet" ? "projets" : avant)
+        },
+      })
+    },
+    "projet-relier"(el) {
+      s.projet = el.dataset.projet
+      regler("projets", s.projet, "prospect", el.dataset.id)
+      aller("projet")
     },
     supprimer(el) {
       const { table, id } = el.dataset

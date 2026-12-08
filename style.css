@@ -408,7 +408,7 @@ h2.section b { font-weight: 700; }
 @keyframes monte { from { transform: translate(-50%, 60px); opacity: 0; } }
 .poignee { width: 44px; height: 5px; border-radius: 3px; background: #d4d4dc; margin: 4px auto 14px; }
 .feuille-haut { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 18px; }
-.feuille-haut .fermer { margin-left: auto; }
+.feuille-haut .fermer { margin-left: auto; flex: none; }
 .feuille h3 { font-size: 24px; letter-spacing: -0.025em; margin: 0; line-height: 1.15; }
 .bloc { background: #fff; border-radius: var(--rayon-m); padding: 16px 18px; margin-bottom: 12px; }
 .bloc h4 { margin: 0 0 8px; font-size: 11.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--pale); font-weight: 600; }
@@ -828,3 +828,6 @@ input.champ[type="time"] { min-height: 46px; -webkit-appearance: none; appearanc
 @media (max-width: 560px) { .prospect-vide > .rangee, .prospect-vide select.champ { width: 100%; max-width: none; } }
 #ajout-lu + .etiquette { margin-top: 16px; }
 .prospect-choisi + .sous { margin-bottom: 4px; }
+/* En haut de la fiche d'un prospect : son projet. */
+.fiche-projet { display: grid; gap: 8px; margin-bottom: 12px; }
+.fiche-projet:empty { display: none; }

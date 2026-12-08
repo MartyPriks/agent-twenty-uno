@@ -329,7 +329,7 @@ const actions = {
     if (!p.qui && valeur !== "À voir" && s.moi) changements.qui = s.moi
     modifier(p.id, changements, valeur === "Signé" ? "" : `Statut : ${valeur}`)
     if (valeur === "Signé") {
-      if (s.donnees.espace) toast("🎉 Signé ! Bravo !", { nom: "Créer le projet", faire: () => espaceTravail.actions["signe-projet"](el) })
+      if (s.donnees.espace) toast("🎉 Signé ! Bravo !", { nom: "Créer le projet", faire: () => espaceTravail.actions["projet-prospect"](el) })
       confettis()
       mascotte?.fete()
     }

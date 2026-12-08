@@ -2,6 +2,7 @@
 
 import * as api from "./api.js"
 import { pluieDeBillets } from "./billets.js"
+import { projetDepuisProspect } from "./calculs.js"
 import { Editeur } from "./editeur.js"
 import * as E from "./espace.js"
 import { dateCourte, esc, euros } from "./outils.js"
@@ -12,6 +13,7 @@ const $ = (sel) => document.querySelector(sel)
 export function actionsEspace({ s, rendre, rendreFiche, toast, aller, mascotte }) {
   const espace = () => s.donnees.espace
   const trouver = (table, id) => espace()[table].find((x) => x.id === id)
+  const prospect = (id) => s.donnees.prospects.find((x) => x.id === id)
   let editeur = null
   let minuteurNote = 0
   let noteModifiee = null // les changements tapés, pas encore confiés à la file d'envoi
@@ -116,6 +118,13 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, mascotte }
     }
     if (table === "projets" && col === "encaisse" && Number(valeur) > Number(o.encaisse || 0)) trace = `a noté ${euros(Number(valeur) - Number(o.encaisse || 0))} encaissés sur ${o.nom}`
     if (table === "projets" && col === "nom" && !valeur.trim()) return rendre()
+    const relie = table === "projets" && col === "prospect" && prospect(valeur)
+    if (table === "projets" && col === "prospect") {
+      // La fiche complète ce qui est vide et remplace ce qui venait de l'ancien prospect, sans toucher à ce que vous avez écrit.
+      const [avant, apres] = [prospect(o.prospect), relie].map((x) => (x ? projetDepuisProspect(x) : {}))
+      for (const c of ["client", "montant", "contact"]) if (!o[c] || o[c] === avant[c]) v[c] = apres[c] || ""
+      if (relie) trace = `a relié ${o.nom} au prospect ${relie.nom}`
+    }
     if (table === "taches" && col === "titre" && !valeur.trim()) return rendre()
     if (table === "agenda" && col === "date" && !valeur) return rendre()
     if (table === "taches" && col === "qui" && valeur === lui) trace = `a confié « ${o.titre} » à ${lui}`
@@ -123,7 +132,19 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, mascotte }
     if (table === "agenda" && (col === "date" || col === "debut")) trace = `a déplacé « ${o.titre} » au ${dateCourte(col === "date" ? valeur : o.date)}${(col === "debut" ? valeur : o.debut) ? ` à ${col === "debut" ? valeur : o.debut}` : ""}`
     E.ecrire(table, id, v, { trace })
     rendre()
+    if (relie) toast("Prospect relié au projet")
     if (table === "projets" && col === "balle") toast(valeur === "Client" ? "La balle est chez le client. Rappel dans 5 jours s'il ne répond pas." : valeur === s.moi ? "À toi de jouer." : `${valeur} le verra en ouvrant l'app.`)
+  }
+
+  /** La fiche d'un prospect : enregistrée pendant qu'on écrit, sans redessiner le formulaire sous les doigts. */
+  let minuteurFiche = 0
+  let champFiche = null
+  function enregistrerFiche() {
+    clearTimeout(minuteurFiche)
+    const el = champFiche
+    champFiche = null
+    const p = el && espace().projets.find((x) => E.idFiche(x.id) === el.dataset.id)
+    if (p && (E.ficheDe(espace(), p.id)?.[el.dataset.col] || "") !== el.value) E.ecrireFiche(espace(), p, { [el.dataset.col]: el.value })
   }
 
   function creerTache({ titre, qui = "", date = "", projet = "", etape = "" }) {
@@ -138,6 +159,16 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, mascotte }
     if (!date) return toast("Choisis la date du rendez-vous")
     E.ecrire("agenda", E.nouvelId("agenda"), { genre: "rdv", titre, qui: qui || "Les deux", date, debut, fin, lieu, projet }, { trace: `a ajouté le rendez-vous « ${titre} », ${dateCourte(date)}${debut ? ` à ${debut}` : ""}` })
     return true
+  }
+  /** Le prospect choisi remplit le formulaire, sans toucher à ce qui a été tapé à la main. */
+  function choisirProspect(id) {
+    const f = s.feuille
+    const p = prospect(id)
+    const infos = p ? projetDepuisProspect(p) : {}
+    const rempli = { texte: infos.nom || "", client: infos.client || "", montant: infos.montant || "" }
+    for (const c of Object.keys(rempli)) if (!f[c] || f[c] === f.rempli?.[c]) f[c] = rempli[c]
+    Object.assign(f, { prospect: id, rempli, modele: infos.modele || f.modele })
+    rendreFiche()
   }
   const ouvrir = (feuille, champ) => {
     if (!espace() && feuille.genre !== "recherche") return toast("Disponible dès que le script du tableau sera mis à jour")
@@ -155,7 +186,7 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, mascotte }
     },
     ajouter(el) {
       const type = el.dataset.valeur || (s.vue === "notes" ? "note" : s.vue === "projets" ? "projet" : s.vue === "agenda" ? "rdv" : "tache")
-      ouvrir({ genre: "ajout", type, texte: "", qui: "", date: el.dataset.date || "", debut: "", fin: "", lieu: "", projet: s.vue === "projet" ? s.projet : "", modele: "vitrine" }, "#ajout-texte")
+      ouvrir({ genre: "ajout", type, texte: "", qui: "", date: el.dataset.date || "", debut: "", fin: "", lieu: "", projet: s.vue === "projet" ? s.projet : "", modele: "vitrine", source: "agent" }, "#ajout-texte")
     },
     chercher() {
       if (s.donnees) ouvrir({ genre: "recherche", texte: "" }, "#champ-recherche")
@@ -168,6 +199,10 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, mascotte }
     "ajout-qui"(el) {
       s.feuille.qui = s.feuille.qui === el.dataset.valeur ? "" : el.dataset.valeur
       rendreFiche()
+    },
+    "ajout-source"(el) {
+      s.feuille.source = el.dataset.valeur
+      choisirProspect("")
     },
     "ajout-modele"(el) {
       s.feuille.modele = el.dataset.valeur
@@ -225,12 +260,13 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, mascotte }
       E.ecrire("projets", p.id, { termineLe: fini ? s.aujourdhui : "" }, { trace: fini ? `a terminé le projet ${p.nom}` : `a rouvert le projet ${p.nom}` })
       if (fini) mascotte()?.fete()
       fini ? aller("projets") : rendre()
-      if (fini) toast(E.resteAEncaisser(p) ? `Bravo ! Il reste ${euros(E.resteAEncaisser(p))} à encaisser.` : "Bravo à vous deux !")
+      const reste = E.resteAEncaisser(p, s.donnees.prospects)
+      if (fini) toast(reste ? `Bravo ! Il reste ${euros(reste)} à encaisser.` : "Bravo à vous deux !")
     },
     "signe-projet"(el) {
-      const p = s.donnees.prospects.find((x) => x.id === el.dataset.id)
+      const p = prospect(el.dataset.id)
       if (!p || espace().projets.some((x) => x.prospect === p.id)) return
-      s.projet = E.creerProjet({ nom: p.nom, client: p.dirigeant, montant: p.montant || "", contact: [p.dirigeant, p.telephone, p.email].filter(Boolean).join(" · "), prospect: p.id, modele: /boutique|e-commerce|vente en ligne/i.test(p.offre) ? "boutique" : "vitrine" }, s.moi, s.aujourdhui)
+      s.projet = E.creerProjet({ ...projetDepuisProspect(p), montant: p.montant || "", prospect: p.id }, s.moi, s.aujourdhui)
       if (p.notes) E.ecrire("notes", E.nouvelId("notes"), { titre: `Notes de prospection : ${p.nom}`, texte: p.notes, projet: s.projet })
       aller("projet")
       toast("Projet créé, avec toutes ses étapes.")
@@ -374,9 +410,15 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, mascotte }
       }
       if (r.type === "projet") {
         if (!f.texte.trim()) return toast("Donne un nom au projet")
-        s.projet = E.creerProjet({ nom: f.texte.trim(), client: f.client, montant: f.montant, modele: f.modele }, s.moi, s.aujourdhui)
+        const p = prospect(f.prospect)
+        const deja = p && espace().projets.find((x) => x.prospect === p.id)
+        if (deja) return toast(`${p.nom} est déjà relié au projet ${deja.nom}`)
+        s.projet = E.creerProjet({ nom: f.texte.trim(), client: f.client, montant: f.montant, modele: f.modele, contact: p ? projetDepuisProspect(p).contact : f.contact, prospect: p?.id }, s.moi, s.aujourdhui)
+        const fiche = Object.fromEntries(["activite", "site", "pourquoi"].map((c) => [c, (f[c] || "").trim()]).filter(([, v]) => v))
+        if (f.source === "nous" && Object.keys(fiche).length) E.ecrireFiche(espace(), trouver("projets", s.projet), fiche)
         s.feuille = null
-        return aller("projet")
+        aller("projet")
+        return p && toast("Projet créé, avec sa fiche prospect")
       }
       s.feuille = null
       rendre()
@@ -393,6 +435,12 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, mascotte }
   document.addEventListener("input", (e) => {
     const el = e.target
     if (el.id === "note-titre") noter({ titre: el.value })
+    else if (el.dataset?.table === "fiches") {
+      if (champFiche !== el) enregistrerFiche()
+      champFiche = el
+      clearTimeout(minuteurFiche)
+      minuteurFiche = setTimeout(enregistrerFiche, 900)
+    }
     else if (el.id === "champ-recherche") {
       s.feuille.texte = el.value
       $("#resultats").innerHTML = resultats(s)
@@ -404,7 +452,9 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, mascotte }
   })
   document.addEventListener("change", (e) => {
     const el = e.target
-    if (el.dataset?.table) regler(el.dataset.table, el.dataset.id, el.dataset.col, el.value)
+    if (el.id === "ajout-prospect") choisirProspect(el.value)
+    else if (el.dataset?.table === "fiches") enregistrerFiche()
+    else if (el.dataset?.table) regler(el.dataset.table, el.dataset.id, el.dataset.col, el.value)
     else if (el.dataset?.filtreNotes !== undefined) {
       enregistrerNote()
       s.notesProjet = el.value
@@ -433,8 +483,9 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, mascotte }
     }
     if (e.target.id === "champ-recherche" && e.key === "Enter") $("#resultats .resultat")?.click()
   })
-  addEventListener("pagehide", enregistrerNote)
-  document.addEventListener("visibilitychange", () => document.hidden && enregistrerNote())
+  const toutEnregistrer = () => (enregistrerNote(), enregistrerFiche())
+  addEventListener("pagehide", toutEnregistrer)
+  document.addEventListener("visibilitychange", () => document.hidden && toutEnregistrer())
 
-  return { actions, monterEditeur, rafraichirNote, quitterNote, conflit, etatNote }
+  return { actions, enregistrerFiche, monterEditeur, rafraichirNote, quitterNote, conflit, etatNote }
 }

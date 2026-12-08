@@ -144,7 +144,8 @@ export async function charger() {
     consignes: (r.consignes || []).map(versConsigne).filter((c) => c.id),
     rappels: versRappels(r.rappels),
     // Absent tant que le script du tableau n'a pas la version avec l'espace de travail.
-    espace: r.espace || null,
+    // « fiches » est arrivé plus tard : vide si le script ne le connaît pas encore.
+    espace: r.espace ? { fiches: [], ...r.espace } : null,
     reglages: r.reglages || { credits: 20, depuis: "2026-12-04" },
   }
 }

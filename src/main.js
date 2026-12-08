@@ -309,9 +309,11 @@ const actions = {
     rendreFiche()
   },
   fermer() {
+    const fiche = s.feuille?.genre === "fiche"
+    if (fiche) espaceTravail.enregistrerFiche()
     s.fiche = s.feuille = null
     rendreFiche()
-    if (attente) rendre()
+    if (attente || fiche) rendre()
   },
   avis(el, e) {
     e.stopPropagation()

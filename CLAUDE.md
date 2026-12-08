@@ -54,6 +54,7 @@ Ce que le script sait enregistrer (`app_ecrire`) :
 | `notes` | projet, titre, texte, epingle |
 | `agenda` | genre, date, debut, fin, titre, qui, projet, lieu |
 | `fil` | genre, projet, texte |
+| `fiches` | projet, activite, site, instagram, siteActuel, pourquoi, aSavoir, offre, angle, accroche, message, relance (une par projet, pour un prospect trouvé sans l'agent) |
 
 - Tout est enregistré en texte, 45 000 caractères au plus par champ. Supprimer = remplir `supprimeLe` : la ligne reste dans le tableau.
 - Les autres actions (`app_lire`, `app_vu`, `app_noter`, `app_fait`, `app_rappel…`, `app_consigne…`, `app_credits`) sont imitées dans `src/demo.js`.

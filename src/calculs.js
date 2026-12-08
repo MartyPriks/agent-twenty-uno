@@ -106,6 +106,15 @@ export const COLONNES_SUIVI = [
 
 export const valeurProspect = (p) => p.montant || budgetMoyen(p.budget)
 
+/** Ce qu'une fiche prospect remplit toute seule dans un projet. Le montant est une estimation, tirée de son budget. */
+export const projetDepuisProspect = (p) => ({
+  nom: p.nom.slice(0, 120),
+  client: p.dirigeant.slice(0, 120),
+  montant: String(Math.round(valeurProspect(p)) || ""),
+  contact: [p.dirigeant, p.telephone, p.email].filter(Boolean).join(" · ").slice(0, 300),
+  modele: /boutique|e-commerce|vente en ligne/i.test(p.offre) ? "boutique" : "vitrine",
+})
+
 export function chiffresSuivi(prospects, aujourdhui) {
   const contactes = prospects.filter((p) => ["Contacté", "Relancé", "RDV", "Devis envoyé", "Signé", "Perdu"].includes(p.statut))
   const reponses = prospects.filter((p) => ["RDV", "Devis envoyé", "Signé"].includes(p.statut))

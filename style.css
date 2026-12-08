@@ -811,3 +811,20 @@ input.champ[type="time"] { min-height: 46px; -webkit-appearance: none; appearanc
   .dispo .avatar { width: 5px; min-width: 5px; height: 20px; border-radius: 3px; font-size: 0; margin-right: 2px; box-shadow: none; }
   .dispo button { font-size: 11px; padding: 0; }
 }
+
+/* Le prospect relié à un projet : dans le formulaire d'ajout, puis sur la page du projet. */
+.prospect-choisi { display: flex; align-items: center; gap: 12px; margin: 10px 0 8px; padding: 12px; border-radius: var(--rayon-s); background: #f4f4f7; }
+.prospect-resume { flex: 1; min-width: 0; }
+.prospect-lie { margin-bottom: 18px; }
+.prospect-lie > .liens { margin: 14px 0 6px; }
+.prospect-details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin: 10px 0 4px; }
+.prospect-details .bloc { background: #f7f7fa; }
+.prospect-details .bloc:last-child { margin-bottom: 0; }
+.prospect-details .message-pret, .prospect-details .infos-abord > div:not(.lilas) { background: #fff; }
+@media (max-width: 1000px) { .prospect-details { grid-template-columns: minmax(0, 1fr); } }
+.prospect-vide { display: flex; align-items: center; justify-content: space-between; gap: 14px 20px; flex-wrap: wrap; }
+.prospect-vide > .rangee { margin: 0; gap: 10px; flex-wrap: wrap; }
+.prospect-vide select.champ { width: auto; max-width: 290px; }
+@media (max-width: 560px) { .prospect-vide > .rangee, .prospect-vide select.champ { width: 100%; max-width: none; } }
+#ajout-lu + .etiquette { margin-top: 16px; }
+.prospect-choisi + .sous { margin-bottom: 4px; }

@@ -4,7 +4,7 @@ import { aNoter, chiffresSuivi, energie, quandRappel, rappelsDus, relanceDue, va
 import { casesDe, BOUTONS, extrait } from "./editeur.js"
 import * as E from "./espace.js"
 import { dateAvecAnnee, dateCourte, dateLongue, ecartJours, esc, escLiens, euros, ilYa, jourParis, pluriel, plusJours } from "./outils.js"
-import { avatar, carteCoupDeCoeur, carteEnergie, carteInstaller, carteSemaine, carteTodo, I, salut, vueRappels } from "./vues.js"
+import { avatar, carteCoupDeCoeur, carteEnergie, carteInstaller, carteSemaine, carteTodo, classeNote, I, infosProspect, liensProspect, messagesProspect, puceStatut, salut, vueRappels } from "./vues.js"
 
 const PERSONNES = ["Martin", "Nino", "Les deux"]
 const icone = (svg, n = 18) => svg.replace("<svg", `<svg width="${n}" height="${n}"`)
@@ -174,7 +174,7 @@ const signesSansProjet = (s) => s.donnees.prospects.filter((p) => p.statut === "
 
 function carteProjet(p, s) {
   const a = E.avancement(s.donnees.espace, p.id)
-  const reste = E.resteAEncaisser(p)
+  const reste = E.resteAEncaisser(p, s.donnees.prospects)
   return `<button class="carte projet ${etatJalons(p)}" data-action="projet" data-id="${esc(p.id)}">
     <span class="projet-nom">${esc(p.nom)}</span><span class="prospect-lieu">${esc(p.client || (a.encours ? a.encours.nom : ""))}</span>
     ${progresJalons(p)}<span class="projet-suite"><b>${E.jalonsFaits(p)}/${E.JALONS.length}</b> · ${E.jalonsFaits(p) ? esc(E.JALONS[E.jalonsFaits(p) - 1]) : "Pas encore commencé"}</span>
@@ -186,7 +186,8 @@ function carteProjet(p, s) {
 /** Les résultats de la prospection, d'un coup d'œil : sites envoyés, retours, ventes, et ce que ça peut rapporter. */
 function carteResultats(s) {
   const { espace, prospects } = s.donnees
-  const c = chiffresSuivi(prospects, s.aujourdhui)
+  // Un prospect relié à un projet compte dans le projet, pas une deuxième fois dans « en discussion ».
+  const c = chiffresSuivi(prospects.filter((x) => !espace.projets.some((p) => p.prospect === x.id)), s.aujourdhui)
   // Un site signé compte une seule fois : par le montant de son projet s'il existe, sinon par celui de sa fiche prospect.
   const signeEnCours = E.projetsActifs(espace).reduce((n, p) => n + (Number(p.montant) || 0), 0) + signesSansProjet(s).reduce((n, p) => n + valeurProspect(p), 0)
   const potentiel = c.enJeu + signeEnCours
@@ -210,7 +211,7 @@ export function vueProjets(s) {
   if (!espace) return vueBientot()
   const actifs = E.projetsActifs(espace)
   const finis = espace.projets.filter((p) => p.termineLe).sort((a, b) => (a.termineLe < b.termineLe ? 1 : -1))
-  const du = espace.projets.reduce((n, p) => n + E.resteAEncaisser(p), 0)
+  const du = espace.projets.reduce((n, p) => n + E.resteAEncaisser(p, s.donnees.prospects), 0)
   const signes = signesSansProjet(s)
   return `<div class="tete"><div><h2 class="section">Les <b>projets</b></h2>${du ? `<p class="sous">${euros(du)} à encaisser</p>` : ""}</div><button class="bouton petit" data-action="ajouter" data-valeur="projet">${icone(I.plus, 16)} Nouveau projet</button></div>
     ${carteResultats(s)}
@@ -230,6 +231,75 @@ function filProjet(p, s) {
     ${montres.map((f) => (f.genre === "action" ? `<div class="fil-action">${esc(f.auteur)} ${esc(f.texte)} <span>· ${esc(ilYa(jourParis(new Date(f.creeLe)), s.aujourdhui))}</span></div>` : `<div class="relais">${avatar(f.auteur, "petit")}<div><div class="relais-texte">${escLiens(f.texte)}</div><div class="ligne-meta">${esc(ilYa(jourParis(new Date(f.creeLe)), s.aujourdhui))}</div></div></div>`)).join("") || '<p class="vide">Rien pour l\'instant.</p>'}
     ${tout.length > montres.length ? '<button class="lien" data-action="deplier" data-valeur="fil">Tout voir</button>' : ""}
   </div>`
+}
+
+/** Les prospects qu'on peut relier à un projet : les derniers trouvés d'abord, sans les refusés ni ceux qui ont déjà leur projet. */
+function choixProspect(s, choisi = "", vide = "Aucun") {
+  const { prospects, espace } = s.donnees
+  const libres = prospects
+    .filter((p) => p.id === choisi || (!espace.projets.some((x) => x.prospect === p.id) && !["Perdu", "Ne plus contacter"].includes(p.statut) && p.avis !== "Pas pour nous"))
+    .sort((a, b) => (a.date === b.date ? b.note - a.note : a.date < b.date ? 1 : -1))
+  const groupe = (p) => (p.date === s.dernierJour ? 0 : ["Top", "Bon"].includes(p.avis) ? 1 : 2)
+  const noms = [s.dernierJour === s.aujourdhui ? "Trouvés ce matin" : "Dernière tournée", "Vos Top et Bon", "Les autres"]
+  const option = (p) => `<option value="${esc(p.id)}" ${p.id === choisi ? "selected" : ""}>${esc([p.nom, p.categorie].filter(Boolean).join(" · "))}</option>`
+  return `<option value="">${vide}</option>${choisi && !libres.some((p) => p.id === choisi) ? `<option value="${esc(choisi)}" selected>Prospect retiré du tableau</option>` : ""}${noms
+    .map((nom, i) => [nom, libres.filter((p) => groupe(p) === i)])
+    .map(([nom, liste]) => (liste.length ? `<optgroup label="${nom}">${liste.map(option).join("")}</optgroup>` : ""))
+    .join("")}`
+}
+const resumeProspect = (x) => `${x.note ? `<div class="note ${classeNote(x.note)}">${x.note}</div>` : ""}<div class="prospect-resume"><div class="prospect-nom">${esc(x.nom)}</div><div class="prospect-lieu">${esc([x.categorie, x.ville].filter(Boolean).join(" · "))}</div></div>`
+
+/** « exemple.fr » ou « @marque », tapés à la main → une adresse qui s'ouvre. */
+const adresse = (v = "") => (/^https?:\/\//i.test(v) ? v : /^\S+\.\S{2,}$/.test(v) ? `https://${v}` : "")
+const instagram = (v = "") => (/^@?[\w.]+$/.test(v) && !/instagram\.com/i.test(v) ? `https://www.instagram.com/${v.replace("@", "")}` : adresse(v))
+
+/** La fiche remplie par vous, sous la même forme qu'un prospect de l'agent. L'e-mail et le téléphone viennent du contact du projet. */
+function prospectMaison(p, s) {
+  const f = E.ficheDe(s.donnees.espace, p.id)
+  if (!f || !E.CHAMPS_FICHE.some((c) => f[c])) return null
+  const contact = p.contact || ""
+  return {
+    ...Object.fromEntries(E.CHAMPS_FICHE.map((c) => [c, f[c] || ""])),
+    nom: p.nom,
+    categorie: f.activite,
+    site: adresse(f.site?.trim()),
+    instagram: instagram(f.instagram?.trim()),
+    email: /[^\s<>·,;:()]+@[^\s<>·,;:()]+\.[a-z]{2,}/i.exec(contact)?.[0] || "",
+    telephone: /(?:\+\d{2}|0\d)(?:[ .-]?\d){7,11}/.exec(contact)?.[0] || "",
+  }
+}
+
+/** Les infos du prospect, dans son projet : celles de l'agent, ou les vôtres. Repliées sur téléphone et une fois le site vendu. */
+function cartesProspect(p, s) {
+  const agent = p.prospect && s.donnees.prospects.find((x) => x.id === p.prospect)
+  const maison = prospectMaison(p, s)
+  const carte = (x, titre, bouton, cle, suite = "") => {
+    const ouvert = s.ouverts[cle] ?? (innerWidth >= 1000 && E.jalonsFaits(p) < E.JALONS.length)
+    const liens = liensProspect(x)
+    return `<div class="carte prospect-lie"><div class="surtitre">${titre} ${bouton}</div>
+      <div class="prospect-haut">${resumeProspect(x)}${x.statut ? puceStatut(x.statut) : ""}</div>
+      ${liens ? `<div class="liens">${liens}</div>` : ""}
+      ${ouvert ? `<div class="prospect-details"><div>${infosProspect(x)}</div><div>${messagesProspect(x, false)}${suite}</div></div>` : ""}
+      <button class="lien" data-action="deplier" data-valeur="${esc(cle)}" data-etat="${ouvert ? 1 : ""}" aria-expanded="${ouvert}">${ouvert ? "Replier" : "Voir les infos et le message"}</button>
+    </div>`
+  }
+  const remplir = (nom, classe) => `<button class="${classe}" data-action="ouvrir" data-genre="fiche" data-id="${esc(p.id)}">${nom}</button>`
+  if (!agent && !maison)
+    return `<div class="carte prospect-lie prospect-vide"><div><div class="titre-carte">Qui est le prospect ?</div><p class="sous">Son site actuel, ce que vous savez de lui, le message à envoyer.</p></div>
+      <div class="rangee"><select class="champ" aria-label="Choisir un prospect trouvé par l'agent" ${auto("projets", p, "prospect")}>${choixProspect(s, p.prospect, "Choisir un prospect de l'agent")}</select>${remplir("Remplir nous-mêmes", "bouton petit clair")}</div></div>`
+  return `${agent ? carte(agent, "Le prospect, par l'agent", `<button class="lien" data-action="fiche" data-id="${esc(agent.id)}">Avis et suivi</button>`, `prospect${p.id}`, agent.notes ? `<div class="bloc"><h4>Vos notes</h4><p>${escLiens(agent.notes)}</p></div>` : "") : ""}${maison ? carte(maison, agent ? "Vos infos" : "Le prospect", remplir("Modifier", "lien"), `fiche${p.id}`, maison.message || agent ? "" : `<div class="bloc"><h4>Le message à envoyer</h4><p class="sous" style="margin-bottom:12px">Pas encore écrit.</p>${remplir("Écrire le message", "bouton petit clair")}</div>`) : ""}`
+}
+
+/** La fiche à remplir. Chaque champ s'enregistre tout seul. */
+function feuilleFiche(s, p) {
+  const f = { id: E.idFiche(p.id), ...E.ficheDe(s.donnees.espace, p.id) }
+  const ligne = (col, nom, aide, extra = "") => `<label class="etiquette" for="fiches-${col}">${nom}</label><input class="champ" autocomplete="off" ${auto("fiches", f, col, `maxlength="300" ${extra}`)} placeholder="${esc(aide)}" value="${esc(f[col])}">`
+  const texte = (col, nom, aide, lignes = 3) => `<label class="etiquette" for="fiches-${col}">${nom}</label><textarea class="champ" rows="${lignes}" ${auto("fiches", f, col, 'maxlength="8000"')} placeholder="${esc(aide)}">${esc(f[col])}</textarea>`
+  return `${teteFeuille(esc(p.nom))}
+    <div class="bloc"><h4>Le prospect</h4>${ligne("activite", "Activité et ville", "Céramiste · Annecy")}${ligne("site", "Adresse de leur site", "exemple.fr", 'inputmode="url" autocapitalize="off"')}${ligne("instagram", "Instagram", "@marque", 'autocapitalize="off"')}${texte("siteActuel", "Leur site aujourd'hui", "Vieux, lent sur téléphone, pas de vente en ligne…", 2)}</div>
+    <div class="bloc"><h4>Pourquoi et comment</h4>${texte("pourquoi", "Pourquoi lui", "Ce qui vous a plu, ce qu'un nouveau site lui apporterait")}${texte("aSavoir", "À savoir", "Actualité, taille, personne à connaître…", 2)}${texte("offre", "À proposer", "Boutique en ligne, site vitrine…", 2)}${texte("angle", "Comment l'aborder", "Par qui passer, de quoi lui parler", 2)}</div>
+    <div class="bloc"><h4>Les messages</h4>${ligne("accroche", "Objet de l'e-mail", "Une idée pour votre site")}${texte("message", "Le message", "Bonjour…", 9)}${texte("relance", "Message de relance", "Bonjour, je me permets de revenir vers vous…", 5)}</div>
+    <button class="bouton" data-action="fermer" style="width:100%">C'est bon</button>`
 }
 
 export function vueProjet(s) {
@@ -262,6 +332,7 @@ export function vueProjet(s) {
       ${a.total ? `<p class="sous">Tâches : ${a.faites} faites sur ${a.total}${a.encours ? ` · étape en cours : <b>${esc(a.encours.nom)}</b>` : ""}</p>` : ""}
       <div class="balle-ligne"><span class="etiquette">La balle est chez</span>${segment("projets", p, "balle", [["Martin", "Martin"], ["Nino", "Nino"], ["Client", "le client"]])}<span class="sous">${p.balleDepuis ? `depuis ${depuisBalle(p, s.aujourdhui) ? pluriel(depuisBalle(p, s.aujourdhui), "jour") : "aujourd'hui"}` : ""}</span></div>
     </div>
+    ${cartesProspect(p, s)}
     <div class="grille">
       <div class="col-7 pile"><div class="carte"><div class="surtitre">Les étapes</div>${etapes || ""}</div></div>
       <div class="col-5 pile">
@@ -278,7 +349,7 @@ export function vueProjet(s) {
             <div><label class="etiquette" for="projets-encaisse">Encaissé (€)</label><input class="champ" type="number" min="0" step="50" inputmode="numeric" ${auto("projets", p, "encaisse")} value="${esc(p.encaisse)}"></div></div>
           <label class="etiquette" for="projets-contact">Contact</label><input class="champ" ${auto("projets", p, "contact", 'maxlength="300"')} value="${esc(p.contact)}" placeholder="Nom, téléphone, e-mail">
           <label class="etiquette" for="projets-liens">Liens <span>un par ligne</span></label><textarea class="champ" ${auto("projets", p, "liens", 'maxlength="3000"')} placeholder="Maquette https://…&#10;Drive du client https://…">${esc(p.liens)}</textarea>
-          ${p.prospect && s.donnees.prospects.some((x) => x.id === p.prospect) ? `<button class="lien" data-action="fiche" data-id="${esc(p.prospect)}">Voir la fiche prospect</button>` : ""}
+          ${prospectMaison(p, s) || s.donnees.prospects.some((x) => x.id === p.prospect) ? `<label class="etiquette" for="projets-prospect">Prospect trouvé par l'agent</label><select class="champ" ${auto("projets", p, "prospect")}>${choixProspect(s, p.prospect)}</select>` : ""}
           <div class="rangee"><button class="bouton petit clair" data-action="projet-fini" data-id="${esc(p.id)}">${p.termineLe ? "Rouvrir le projet" : "Projet terminé"}</button><button class="lien-supprimer" data-action="supprimer" data-table="projets" data-id="${esc(p.id)}">Supprimer</button></div>
         </div>
       </div>
@@ -393,12 +464,19 @@ function feuilleAjout(s) {
   const champ = (id, nom, extra) => `<input class="champ" id="ajout-${id}" data-ajout="${id}" ${extra} value="${esc(f[id] || "")}">`
   const qui = `<label class="etiquette">Pour qui</label><div class="segment">${[...PERSONNES].map((q) => `<button type="button" data-action="ajout-qui" data-valeur="${q}" class="${f.qui === q ? "actif" : ""}">${q}</button>`).join("")}</div>`
   const projet = `<div><label class="etiquette" for="ajout-projet">Projet</label><select class="champ" id="ajout-projet" data-ajout="projet">${choixProjet(s, f.projet)}</select></div>`
+  const choisi = f.prospect && s.donnees.prospects.find((p) => p.id === f.prospect)
   const aide = { tache: "Maquette de l'accueil @nino vendredi", rdv: "Point avec le client jeudi 14h", note: "Titre de la note", projet: "Nom du projet" }[f.type]
   const corps = {
     tache: `${qui}<div class="deux-champs"><div><label class="etiquette" for="ajout-date">Pour le</label>${champ("date", "", 'type="date"')}</div>${projet}</div>`,
     rdv: `${qui}<div class="deux-champs"><div><label class="etiquette" for="ajout-date">Date</label>${champ("date", "", 'type="date"')}</div><div class="deux-champs serre"><div><label class="etiquette" for="ajout-debut">De</label>${champ("debut", "", 'type="time"')}</div><div><label class="etiquette" for="ajout-fin">À</label>${champ("fin", "", 'type="time"')}</div></div></div><div class="deux-champs"><div><label class="etiquette" for="ajout-lieu">Lieu ou lien</label>${champ("lieu", "", 'maxlength="300"')}</div>${projet}</div>`,
     note: `<div style="margin-top:14px">${projet}</div>`,
-    projet: `<div class="deux-champs"><div><label class="etiquette" for="ajout-client">Client</label>${champ("client", "", 'maxlength="120"')}</div><div><label class="etiquette" for="ajout-montant">CA potentiel (€)</label>${champ("montant", "", 'type="number" min="0" step="50" inputmode="numeric"')}</div></div><label class="etiquette">Les étapes à cocher</label><div class="segment">${Object.entries(E.MODELES).map(([k, m]) => `<button type="button" data-action="ajout-modele" data-valeur="${k}" class="${(f.modele || "vitrine") === k ? "actif" : ""}">${m.nom}</button>`).join("")}</div>`,
+    projet: `<label class="etiquette">Trouvé par</label><div class="segment">${[["agent", "L'agent"], ["nous", "Nous"]].map(([v, n]) => `<button type="button" data-action="ajout-source" data-valeur="${v}" class="${f.source === v ? "actif" : ""}">${n}</button>`).join("")}</div>
+      ${f.source === "agent" ? `<label class="etiquette" for="ajout-prospect">Le prospect</label><select class="champ" id="ajout-prospect" data-ajout="prospect">${choixProspect(s, f.prospect, "Choisir un prospect")}</select>${choisi ? `<div class="prospect-choisi">${resumeProspect(choisi)}</div><p class="sous">Ses infos, son site actuel et le message prêt à envoyer seront dans le projet.</p>` : ""}`
+        : `<div class="deux-champs"><div><label class="etiquette" for="ajout-activite">Activité et ville</label>${champ("activite", "", 'maxlength="300" autocomplete="off" placeholder="Céramiste · Annecy"')}</div><div><label class="etiquette" for="ajout-site">Leur site actuel</label>${champ("site", "", 'maxlength="300" autocomplete="off" inputmode="url" autocapitalize="off" placeholder="exemple.fr"')}</div></div>
+          <label class="etiquette" for="ajout-contact">Contact</label>${champ("contact", "", 'maxlength="300" autocomplete="off" placeholder="Nom, téléphone, e-mail"')}
+          <label class="etiquette" for="ajout-pourquoi">Ce que vous savez de lui</label><textarea class="champ" id="ajout-pourquoi" data-ajout="pourquoi" rows="3" maxlength="8000" placeholder="Pourquoi lui, ce qu'un nouveau site lui apporterait…">${esc(f.pourquoi || "")}</textarea>
+          <p class="sous">Le message à envoyer et le reste se remplissent ensuite dans le projet.</p>`}
+      <div class="deux-champs"><div><label class="etiquette" for="ajout-client">Client</label>${champ("client", "", 'maxlength="120"')}</div><div><label class="etiquette" for="ajout-montant">CA potentiel (€)</label>${champ("montant", "", 'type="number" min="0" step="50" inputmode="numeric"')}</div></div><label class="etiquette">Les étapes à cocher</label><div class="segment">${Object.entries(E.MODELES).map(([k, m]) => `<button type="button" data-action="ajout-modele" data-valeur="${k}" class="${(f.modele || "vitrine") === k ? "actif" : ""}">${m.nom}</button>`).join("")}</div>`,
   }[f.type]
   return `${teteFeuille("Ajouter")}<form class="bloc" data-form="ajout">
     <div class="segment large">${types.map(([t, n]) => `<button type="button" data-action="ajout-type" data-valeur="${t}" class="${f.type === t ? "actif" : ""}">${n}</button>`).join("")}</div>
@@ -435,6 +513,10 @@ export function vueFeuille(s) {
   if (!e) return ""
   if (f.genre === "ajout") return feuilleAjout(s)
   if (f.genre === "relais") return `${teteFeuille(`Passer le relais à ${E.autre(s.moi)}`)}<form class="bloc" data-form="relais"><p class="sous" style="margin-bottom:10px">${E.autre(s.moi)} le verra en ouvrant l'app. Complète ou efface ce que tu veux.</p><textarea class="champ" id="relais-texte" data-ajout="texte" rows="9" maxlength="2000" aria-label="Le relais">${esc(f.texte)}</textarea><div class="rangee"><button class="bouton petit">Envoyer</button></div></form>`
+  if (f.genre === "fiche") {
+    const p = e.projets.find((x) => x.id === f.id)
+    return p ? feuilleFiche(s, p) : ""
+  }
   if (f.genre === "tache") {
     const t = e.taches.find((x) => x.id === f.id)
     return t ? feuilleTache(s, t) : ""

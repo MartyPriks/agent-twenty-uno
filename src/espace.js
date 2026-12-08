@@ -5,7 +5,7 @@
 import * as api from "./api.js"
 import { ecartJours, lundiDe, plusJours } from "./outils.js"
 
-export const TABLES = ["projets", "taches", "notes", "agenda", "fil"]
+export const TABLES = ["projets", "taches", "notes", "agenda", "fil", "fiches"]
 const PREFIXE = { projets: "p", taches: "t", notes: "n", agenda: "a", fil: "f" }
 
 export function nouvelId(table) {
@@ -191,7 +191,18 @@ export function avancement(espace, projet) {
   return { taches, etapes, encours, faites: taches.length - reste.length, total: taches.length, prochaine: reste[0] || null, reste }
 }
 
-export const resteAEncaisser = (p) => Math.max(0, (Number(p.montant) || 0) - (Number(p.encaisse) || 0))
+// La fiche d'un prospect que vous avez trouvé vous-mêmes : une par projet, avec le même identifiant à la première lettre près.
+export const CHAMPS_FICHE = ["activite", "site", "instagram", "siteActuel", "pourquoi", "aSavoir", "offre", "angle", "accroche", "message", "relance"]
+export const idFiche = (projet) => `i${projet.slice(1)}`
+export const ficheDe = (espace, projet) => espace.fiches.find((f) => f.id === idFiche(projet))
+export function ecrireFiche(espace, projet, valeurs) {
+  const nouvelle = !ficheDe(espace, projet.id)
+  ecrire("fiches", idFiche(projet.id), { ...valeurs, ...(nouvelle ? { projet: projet.id } : {}) }, { trace: nouvelle ? `a rempli la fiche de ${projet.nom}` : "" })
+}
+
+/** Vendu : dernier jalon franchi, acompte déjà reçu, ou prospect passé en « Signé ». Avant ça, le montant n'est qu'un CA potentiel. */
+const estVendu = (p, prospects) => jalonsFaits(p) === JALONS.length || Number(p.encaisse) > 0 || prospects.some((x) => x.id === p.prospect && x.statut === "Signé")
+export const resteAEncaisser = (p, prospects) => (estVendu(p, prospects) ? Math.max(0, (Number(p.montant) || 0) - (Number(p.encaisse) || 0)) : 0)
 
 /** Un lien par ligne : « Maquette https://… » ou juste l'adresse. */
 export const liensDe = (p) =>

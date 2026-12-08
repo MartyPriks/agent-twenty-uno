@@ -3,7 +3,7 @@
 Petite app web, à installer sur l'écran d'accueil : l'espace de travail de Martin et Nino, et le tableau de bord de leur agent de prospection.
 
 - **Aujourd'hui** : ce que l'autre a fait pendant ton absence, ta journée, la prospection préparée par l'agent.
-- **Projets** : les étapes d'un site déjà prêtes à cocher, « la balle est chez… » (Martin, Nino ou le client), l'argent à encaisser, un fil par projet.
+- **Projets** : les étapes d'un site déjà prêtes à cocher, « la balle est chez… » (Martin, Nino ou le client), l'argent à encaisser, un fil par projet. La fiche du prospect est dans son projet : site actuel, infos, message à envoyer. Elle vient de l'agent, ou vous la remplissez vous-mêmes.
 - **Notes** : partagées, enregistrées toutes seules. Si vous modifiez la même en même temps, les deux versions sont gardées.
 - **Agenda** : qui bosse quand, les moments à deux, rendez-vous, livraisons, rappels.
 - **Prospects** et **Agent** : avis, suivi, consignes, journal, crédits.

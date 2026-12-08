@@ -14,10 +14,10 @@ const P = (o) => ({
   "Dernier contact": o.contact || "", "Relance le": "", "Catégorie": o.cat, "Ville": o.ville, "Distance (km)": o.km,
   "Source": o.source || "Google Maps", "Pourquoi": o.pourquoi, "À savoir": o.savoir || "", "Site actuel": o.site || "",
   "Avis Google": o.avisG || "", "Offre": o.offre, "Budget": o.budget, "Angle": o.angle, "Canal": o.canal || "E-mail",
-  "Quand": o.quand || "Mardi ou mercredi, en fin de matinée", "E-mail": o.email || "", "Téléphone": "", "Instagram": o.insta || "",
-  "Dirigeant": "", "Accroche": o.accroche || "Une idée pour votre site", "Message": o.message ||
+  "Quand": o.quand || "Mardi ou mercredi, en fin de matinée", "E-mail": o.email || "", "Téléphone": o.tel || "", "Instagram": o.insta || "",
+  "Dirigeant": o.dirigeant || "", "Accroche": o.accroche || "Une idée pour votre site", "Message": o.message ||
     "Bonjour,\n\nNous sommes Martin et Nino, un petit studio web à Annecy. En passant sur votre site, on a remarqué qu'il n'était pas très à l'aise sur mobile, alors que la plupart de vos clients vous cherchent depuis leur téléphone.\n\nOn aimerait vous montrer en 15 minutes ce qu'on pourrait faire.\n\nMartin & Nino",
-  "Relance": "", "Site": "https://exemple.fr", "Google Maps": "https://maps.google.com", "Sources": "", "Notes": o.notes || "",
+  "Relance": o.relance || "", "Site": "https://exemple.fr", "Google Maps": "https://maps.google.com", "Sources": "", "Notes": o.notes || "",
   "Qui": o.qui || "", "Montant (€)": o.montant || "",
 })
 
@@ -26,7 +26,7 @@ const prospects = [
   P({ id: "d2", date: jour(0), note: 82, nom: "Grain Filant — torréfacteur", cat: "Torréfacteur", ville: "Chambéry", km: 46, pourquoi: "Torréfaction artisanale qui vend en boutique et aux restaurants, mais rien en ligne. Leur page Facebook annonce une box mensuelle.", offre: "Petit e-commerce avec abonnement", budget: "à partir de 4 000 €", angle: "Leur box mensuelle mérite un vrai abonnement en ligne.", site: "Pas de vrai site : page Facebook", avisG: "4,9 ★ (96 avis)", insta: "https://instagram.com" }),
   P({ id: "d3", date: jour(0), note: 76, nom: "Studio Souffle Lent — yoga", cat: "Studio de yoga", ville: "Aix-les-Bains", km: 31, pourquoi: "Planning en PDF, réservations par SMS. Trois profs, cours complets le soir.", offre: "Site avec planning filtrable et réservation", budget: "3 500–6 000 €", angle: "Un planning clair et la réservation en ligne, sans SMS.", avisG: "5,0 ★ (58 avis)" }),
   P({ id: "d4", date: jour(0), note: 71, nom: "Galerie Plume d'Eau", cat: "Galerie d'art", ville: "Talloires", km: 13, pourquoi: "Galerie ouverte en mai, seulement une page Instagram. Expositions qui changent chaque mois.", offre: "Site vitrine avec agenda des expositions", budget: "1 500–3 500 €", angle: "Une nouvelle galerie qui n'a pas encore de site.", source: "Veille web" }),
-  P({ id: "d5", date: jour(-1), note: 84, nom: "Marmotte Nomade", cat: "Marque de vêtements", ville: "Grenoble", km: 89, pourquoi: "Jeune marque de vêtements outdoor lancée sur Ulule (312 contributeurs). Boutique Shopify par défaut, sans identité.", offre: "Boutique en ligne sur mesure", budget: "à partir de 4 000 €", angle: "La campagne a prouvé l'intérêt, la boutique doit suivre.", source: "Veille web", avis: "Top", qui: "Nino" }),
+  P({ id: "d5", date: jour(-1), note: 84, nom: "Marmotte Nomade", cat: "Marque de vêtements", ville: "Grenoble", km: 89, pourquoi: "Jeune marque de vêtements outdoor lancée sur Ulule (312 contributeurs). Boutique Shopify par défaut, sans identité.", offre: "Boutique en ligne sur mesure", budget: "à partir de 4 000 €", angle: "La campagne a prouvé l'intérêt, la boutique doit suivre.", source: "Veille web", avis: "Top", qui: "Nino", dirigeant: "Salomé Brévent, fondatrice", email: "salome@exemple.fr", insta: "https://instagram.com", site: "Shopify, thème par défaut · lent sur mobile", savoir: "Nouvelle collection annoncée pour le printemps.", accroche: "Marmotte Nomade : une boutique à la hauteur de la campagne", relance: "Bonjour Salomé,\n\nJe me permets de revenir vers vous : on a préparé une première version de votre boutique. Je vous l'envoie ?\n\nMartin & Nino" }),
   P({ id: "d6", date: jour(-1), note: 69, nom: "Fromagerie du Col Bleu", cat: "Fromagerie", ville: "Thônes", km: 14, pourquoi: "Site de 2014, horaires faux sur Google, pas de click & collect.", offre: "Refonte du site vitrine", budget: "1 500–3 500 €", angle: "Leurs horaires faux leur coûtent des clients.", avis: "Bon" }),
   P({ id: "d7", date: jour(-3), note: 79, nom: "Bloc Nuage", cat: "Salle d'escalade", ville: "Annemasse", km: 38, pourquoi: "Ouverture d'une deuxième salle annoncée, site très lent (31/100 sur mobile).", offre: "Site multi-salles avec réservation", budget: "3 500–6 000 €", angle: "La deuxième salle est le bon moment pour refaire le site.", statut: "Contacté", contact: jour(-2), avis: "Top", qui: "Martin" }),
   P({ id: "d8", date: jour(-4), note: 73, nom: "Cave des Trois Lunes", cat: "Caviste", ville: "Annecy", km: 1, pourquoi: "Dégustations le jeudi annoncées seulement en vitrine.", offre: "Site vitrine avec agenda", budget: "1 500–3 500 €", angle: "Remplir leurs dégustations du jeudi.", statut: "RDV", contact: jour(-3), avis: "Bon", qui: "Les deux" }),
@@ -96,20 +96,23 @@ const O = (id, o, j = -3, auteur = "Nino") => ({ id, creeLe: quand(j), auteur, m
 let numero = 0
 const T = (projet, etape, titre, o = {}) => O(`tdemo${String(++numero).padStart(5, "0")}`, { projet, etape, titre, ordre: String(numero), qui: "", echeance: "", faitLe: "", faitPar: "", ...o })
 const fait = (j, par) => ({ faitLe: jour(j), faitPar: par })
-const G = "pdemogalet", B = "pdemobollu", V = "pdemovelos"
+const G = "pdemogalet", B = "pdemobollu", V = "pdemovelos", M = "pdemomarmo"
 
 const espace = {
   projets: [
     O(G, { nom: "Galet Doux céramique", etape: "5", client: "Inès Valmorin", balle: "Martin", balleDepuis: jour(-1), qui: "Les deux", echeance: jour(18), montant: "2800", encaisse: "1120", contact: "Inès · 06 00 00 00 00 · ines@exemple.fr", liens: "Maquette https://www.figma.com\nPhotos du client https://drive.google.com", prospect: "d10", termineLe: "" }, -8),
     O(B, { nom: "Bol Lunaire", etape: "6", client: "Kenji et Louise", balle: "Client", balleDepuis: jour(-6), qui: "Martin", echeance: jour(32), montant: "3200", encaisse: "0", contact: "bonjour@exemple.fr", liens: "", prospect: "d9", termineLe: "" }, -6, "Martin"),
+    O(M, { nom: "Marmotte Nomade", etape: "3", client: "Salomé Brévent, fondatrice", balle: "Nino", balleDepuis: jour(-1), qui: "Les deux", echeance: "", montant: "4000", encaisse: "", contact: "Salomé Brévent, fondatrice · salome@exemple.fr", liens: "", prospect: "d5", termineLe: "" }, -1),
     O(V, { nom: "Twenty Uno : nos réseaux", etape: "1", client: "", balle: "Nino", balleDepuis: jour(0), qui: "Nino", echeance: "", montant: "", encaisse: "", contact: "", liens: "", prospect: "", termineLe: "" }, -2),
   ],
+  fiches: [],
   taches: [
     T(G, "Cadrage", "Appel de cadrage : objectif du site, pages, exemples qu'il aime", fait(-8, "Nino")), T(G, "Cadrage", "Envoyer le devis", fait(-8, "Nino")), T(G, "Cadrage", "Devis signé et acompte encaissé", fait(-7, "Martin")),
     T(G, "Contenus", "Envoyer au client la liste de ce qu'il nous faut (textes, photos, logo)", fait(-6, "Nino")), T(G, "Contenus", "Récupérer les textes et les photos", fait(-2, "Nino")), T(G, "Contenus", "Récupérer l'accès au nom de domaine", { qui: "Nino", echeance: jour(2) }),
     T(G, "Design", "Maquette de l'accueil, ordinateur et téléphone", { qui: "Martin", echeance: jour(0) }), T(G, "Design", "Retour du client sur l'accueil"), T(G, "Design", "Maquettes des autres pages", { qui: "Nino" }),
     T(G, "Développement", "Construire les pages"), T(G, "Développement", "Tester le formulaire de contact pour de vrai"), T(G, "Mise en ligne", "Brancher le nom de domaine et vérifier le cadenas"), T(G, "Suivi", "Facturer et encaisser le solde"),
     T(B, "Cadrage", "Appel de cadrage : objectif du site, pages, exemples qu'il aime", fait(-7, "Martin")), T(B, "Cadrage", "Envoyer le devis", fait(-6, "Martin")), T(B, "Cadrage", "Devis signé et acompte encaissé"), T(B, "Contenus", "Récupérer la carte et les photos"), T(B, "Design", "Maquette de l'accueil, ordinateur et téléphone"),
+    T(M, "Design", "Maquette de l'accueil, ordinateur et téléphone", fait(-1, "Nino")), T(M, "Développement", "Tester sur téléphone, tablette et ordinateur", { qui: "Nino" }),
     T(V, "", "Trois posts avant / après pour Instagram", { qui: "Nino", echeance: jour(3) }), T(V, "", "Choisir les projets à montrer", { qui: "Les deux", echeance: jour(1) }),
     T("", "", "Envoyer la facture d'acompte au comptable", { qui: "Martin", echeance: jour(-1) }), T("", "", "Trouver un imprimeur pour les cartes de visite", { qui: "Martin" }), T("", "", "Répondre à la galerie Plume d'Eau", { qui: "Martin", ...fait(0, "Martin") }),
   ],

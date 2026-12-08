@@ -459,15 +459,39 @@ export function vueAgent(s) {
 
 // ─── La fiche d'un prospect ──────────────────────────────────────────────────
 
-export function vueFiche(p, s) {
-  if (!p) return ""
-  const liens = [
+/** Écrire, appeler, voir le site… : seulement les adresses valides. */
+export const liensProspect = (p) =>
+  [
     p.email && [`mailto:${p.email}?subject=${encodeURIComponent(p.accroche || "")}&body=${encodeURIComponent(p.message || "")}`, "✉️ E-mail"],
     p.telephone && [`tel:${p.telephone.replace(/\s/g, "")}`, "📞 Appeler"],
     p.instagram && [p.instagram, "📸 Instagram"],
     p.site && [p.site, "🌐 Site actuel"],
     p.maps && [p.maps, "📍 Maps"],
-  ].filter(Boolean)
+  ]
+    .filter((l) => l && lienSur(l[0]))
+    .map(([href, nom]) => `<a class="bouton petit clair" href="${esc(lienSur(href))}" target="_blank" rel="noopener">${nom}</a>`)
+    .join("")
+
+/** Ce que l'agent a trouvé sur lui : dans sa fiche, et dans le projet qui lui est relié. */
+export const infosProspect = (p) =>
+  `${p.pourquoi ? `<div class="bloc"><h4>Pourquoi lui</h4><p>${esc(p.pourquoi)}</p></div>` : ""}
+    ${p.aSavoir ? `<div class="bloc"><h4>À savoir</h4><p>${esc(p.aSavoir)}</p></div>` : ""}
+    ${p.offre || p.budget || p.siteActuel || p.avisGoogle ? `<div class="deux-blocs" style="margin-bottom:12px">
+      <div class="bloc"><h4>À proposer</h4><p>${esc(p.offre || "—")}</p>${p.budget ? `<div class="puces" style="margin-top:8px"><span class="puce bleu">${esc(p.budget)}</span></div>` : ""}</div>
+      <div class="bloc"><h4>Leur site aujourd'hui</h4><p>${esc(p.siteActuel || "—")}</p>${p.avisGoogle ? `<p class="sous" style="margin-top:6px">${esc(p.avisGoogle)} sur Google</p>` : ""}</div>
+    </div>` : ""}
+    ${p.angle || p.canal || p.quand || p.dirigeant ? `<div class="bloc"><h4>Comment l'aborder</h4><p>${esc(p.angle)}</p>
+      ${p.canal || p.quand || p.dirigeant ? `<div class="infos-abord">${p.canal ? `<div class="lilas"><span>📨</span><span>${esc(p.canal)}</span></div>` : ""}${p.quand ? `<div><span>🕐</span><span>${esc(p.quand)}</span></div>` : ""}${p.dirigeant ? `<div><span>👤</span><span>${esc(p.dirigeant)}</span></div>` : ""}</div>` : ""}
+    </div>` : ""}`
+
+/** Ses messages, prêts à copier. */
+export const messagesProspect = (p, avecLiens = true) =>
+  `${p.message ? `<div class="bloc"><h4>Le message prêt à envoyer</h4>${p.accroche ? `<p class="sous" style="margin-bottom:8px">Objet : ${esc(p.accroche)}</p>` : ""}<div class="message-pret">${esc(p.message)}</div>
+      <div class="liens" style="margin-top:10px"><button class="bouton petit clair" data-action="copier" data-texte="${esc(p.message)}">${I.copier.replace("<svg", '<svg width="16" height="16"')} Copier</button>${avecLiens ? liensProspect(p) : ""}</div></div>` : ""}
+    ${p.relance ? `<div class="bloc"><h4>Message de relance</h4><div class="message-pret">${esc(p.relance)}</div><div class="liens" style="margin-top:10px"><button class="bouton petit clair" data-action="copier" data-texte="${esc(p.relance)}">Copier</button></div></div>` : ""}`
+
+export function vueFiche(p, s) {
+  if (!p) return ""
   const sources = p.sources.split(/\s+/).map(lienSur).filter(Boolean)
   return `<div class="poignee"></div>
     <div class="feuille-haut">
@@ -487,18 +511,8 @@ export function vueFiche(p, s) {
       ${["RDV", "Devis envoyé", "Signé"].includes(p.statut) ? `<div style="display:flex;gap:8px;align-items:center;margin-top:12px"><span class="sous">Montant</span><input class="champ" style="max-width:160px" type="number" min="0" step="50" data-champ="montant" data-id="${esc(p.id)}" value="${p.montant ?? ""}" placeholder="${esc(String(Math.round(valeurProspect(p)) || ""))}"><span class="sous">€</span></div>` : ""}
     </div>
 
-    <div class="bloc"><h4>Pourquoi lui</h4><p>${esc(p.pourquoi)}</p></div>
-    ${p.aSavoir ? `<div class="bloc"><h4>À savoir</h4><p>${esc(p.aSavoir)}</p></div>` : ""}
-    <div class="deux-blocs" style="margin-bottom:12px">
-      <div class="bloc"><h4>À proposer</h4><p>${esc(p.offre)}</p>${p.budget ? `<div class="puces" style="margin-top:8px"><span class="puce bleu">${esc(p.budget)}</span></div>` : ""}</div>
-      <div class="bloc"><h4>Leur site aujourd'hui</h4><p>${esc(p.siteActuel || "—")}</p>${p.avisGoogle ? `<p class="sous" style="margin-top:6px">${esc(p.avisGoogle)} sur Google</p>` : ""}</div>
-    </div>
-    <div class="bloc"><h4>Comment l'aborder</h4><p>${esc(p.angle)}</p>
-      ${p.canal || p.quand || p.dirigeant ? `<div class="infos-abord">${p.canal ? `<div class="lilas"><span>📨</span><span>${esc(p.canal)}</span></div>` : ""}${p.quand ? `<div><span>🕐</span><span>${esc(p.quand)}</span></div>` : ""}${p.dirigeant ? `<div><span>👤</span><span>${esc(p.dirigeant)}</span></div>` : ""}</div>` : ""}
-    </div>
-    ${p.message ? `<div class="bloc"><h4>Le message prêt à envoyer</h4>${p.accroche ? `<p class="sous" style="margin-bottom:8px">Objet : ${esc(p.accroche)}</p>` : ""}<div class="message-pret">${esc(p.message)}</div>
-      <div class="liens" style="margin-top:10px"><button class="bouton petit clair" data-action="copier" data-texte="${esc(p.message)}">${I.copier.replace("<svg", '<svg width="16" height="16"')} Copier</button>${liens.map(([href, nom]) => `<a class="bouton petit clair" href="${esc(lienSur(href))}" target="_blank" rel="noopener">${nom}</a>`).join("")}</div></div>` : ""}
-    ${p.relance ? `<div class="bloc"><h4>Message de relance</h4><div class="message-pret">${esc(p.relance)}</div><div class="liens" style="margin-top:10px"><button class="bouton petit clair" data-action="copier" data-texte="${esc(p.relance)}">Copier</button></div></div>` : ""}
+    ${infosProspect(p)}
+    ${messagesProspect(p)}
     <div class="bloc"><h4>Vos notes</h4><textarea class="champ" data-champ="notes" data-id="${esc(p.id)}" placeholder="Ce qu'il s'est dit, ce qu'on a promis… (l'agent les lit aussi)">${esc(p.notes)}</textarea></div>
     ${sources.length ? `<div class="bloc"><h4>Sources de l'agent</h4><div class="liens">${sources.slice(0, 8).map((u) => `<a class="puce" href="${esc(u)}" target="_blank" rel="noopener">${esc(new URL(u).hostname.replace(/^www\./, ""))}</a>`).join("")}</div></div>` : ""}`
 }

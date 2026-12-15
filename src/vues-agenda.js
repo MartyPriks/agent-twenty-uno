@@ -174,7 +174,7 @@ function ligneJour(s, d, sansRetard = false) {
   const items = [...j.livraisons.map((p) => ligneLivraison(s, p)), ...j.rdv.map((a) => ligneRdv(s, a)), ...j.taches.map((t) => ligneTache(s, t)), ...j.relances.map(ligneRelance), ...j.rappels.map(ligneRappel)]
   const auj = d === s.aujourdhui
   const haut = `${presence(s, s.moi, d)}${presence(s, E.autre(s.moi), d)}${aDeux(s, d)}<button class="rond mini-rond ag-plus" data-action="ajouter" data-date="${d}" aria-label="Ajouter le ${esc(dateLongue(d))}">${icone(I.plus, 16)}</button>`
-  return `<div class="ag-jour ag-j${indexJour(d)} ${auj ? "auj" : ""} ${d < s.aujourdhui ? "passe" : ""} ${items.length ? "" : "vide"}" data-depot-date="${d}">
+  return `<div class="ag-jour ag-j${indexJour(d)} ${auj ? "auj" : ""} ${d < s.aujourdhui ? "passe" : ""} ${items.length ? "" : "ag-vide"}" data-depot-date="${d}">
     <button class="ag-date" data-action="agenda-jour" data-date="${d}" aria-label="Voir ${esc(dateLongue(d))}"><small>${jourCourt(d)}</small><b>${Number(d.slice(8))}</b>${auj ? "<em>Auj.</em>" : ""}</button>
     <div class="ag-contenu">${items.length ? `<div class="ag-haut">${haut}</div><div class="ag-items">${items.join("")}</div>` : `<span class="ag-rien">Rien de prévu</span>${haut}`}</div>
   </div>`

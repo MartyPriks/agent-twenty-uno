@@ -247,7 +247,8 @@ h2.section b { font-weight: 700; }
 .avatar.Martin { background: radial-gradient(circle at 35% 30%, #7aa2ff, #2d6bff 70%); }
 .avatar.Nino { background: radial-gradient(circle at 35% 30%, #ffb27a, #ff7a2f 70%); }
 .avatar.Les.deux, .avatar.deux { background: radial-gradient(circle at 35% 30%, #b6a9ff, #7b66ff 70%); }
-.avatar.vide { background: #e9e9ef; color: var(--pale); box-shadow: none; }
+/* padding: 0 : la règle générale « .vide » (textes « rien ici ») ne doit pas décaler le « ? ». */
+.avatar.vide { background: #e9e9ef; color: var(--pale); box-shadow: none; padding: 0; }
 .avatar.petit { width: 24px; height: 24px; font-size: 10.5px; }
 .avatar.moyen { width: 44px; height: 44px; font-size: 16px; }
 .avatar.grand { width: 64px; height: 64px; font-size: 24px; }
@@ -1476,9 +1477,10 @@ button.tuile-chiffre:hover { transform: translateY(-3px); }
 .ag-contenu { padding: 12px 14px 12px 16px; min-width: 0; }
 .ag-haut { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 10px; }
 .ag-plus { margin-left: auto; }
-.ag-jour.vide .ag-date { flex-direction: row; align-items: baseline; justify-content: center; gap: 8px; padding: 12px 8px; }
-.ag-jour.vide .ag-date b { font-size: 22px; }
-.ag-jour.vide .ag-contenu { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; padding: 10px 14px 10px 16px; }
+.ag-jour.ag-vide .ag-date { flex-direction: row; flex-wrap: wrap; align-items: baseline; align-content: center; justify-content: center; gap: 2px 8px; padding: 12px 8px; }
+.ag-jour.ag-vide .ag-date em { margin-top: 0; }
+.ag-jour.ag-vide .ag-date b { font-size: 22px; }
+.ag-jour.ag-vide .ag-contenu { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; padding: 10px 14px 10px 16px; }
 .ag-rien { color: var(--pale); font-size: 14px; }
 .ag-cote { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .ag-carte { padding: 18px; }
@@ -1616,7 +1618,7 @@ button.tuile-chiffre:hover { transform: translateY(-3px); }
   .ag-contenu { position: relative; }
   .ag-plus { position: absolute; top: 8px; right: 8px; }
   .ag-haut { padding-right: 44px; }
-  .ag-jour.vide .ag-contenu { padding-right: 52px; }
+  .ag-jour.ag-vide .ag-contenu { padding-right: 52px; }
   .ag-corps small { flex-wrap: wrap; row-gap: 0; }
   .ag-corps small span { max-width: 100%; }
   .ag-outils { flex-direction: column; align-items: stretch; }
@@ -1625,10 +1627,10 @@ button.tuile-chiffre:hover { transform: translateY(-3px); }
   .ag-projets { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -20px; padding-right: 20px; }
   .ag-ruban { display: grid; }
   .ag-jour { grid-template-columns: 58px minmax(0, 1fr); border-radius: 20px; }
-  .ag-jour.vide { grid-template-columns: 58px minmax(0, 1fr); }
+  .ag-jour.ag-vide { grid-template-columns: 58px minmax(0, 1fr); }
   .ag-date { padding: 12px 4px; }
   .ag-date b { font-size: 26px; }
-  .ag-jour.vide .ag-date { flex-direction: column; align-items: center; gap: 0; }
+  .ag-jour.ag-vide .ag-date { flex-direction: column; align-items: center; gap: 0; }
   .ag-contenu { padding: 10px; }
   .ag-it { gap: 8px; padding: 5px 6px; }
   .ag-heure { width: 48px; }

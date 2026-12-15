@@ -4,6 +4,9 @@
 
 import * as api from "./api.js"
 import { ecartJours, lundiDe, plusJours } from "./outils.js"
+import { MODELES, PALIERS, TACHE_VENDU, TITRES } from "./parcours.js"
+
+export { MODELES }
 
 export const TABLES = ["projets", "taches", "notes", "agenda", "fil", "fiches"]
 const PREFIXE = { projets: "p", taches: "t", notes: "n", agenda: "a", fil: "f" }
@@ -136,26 +139,21 @@ function recevoir(op, r) {
 
 // ─── Projets ─────────────────────────────────────────────────────────────────
 
-export const ETAPES = ["Cadrage", "Contenus", "Design", "Développement", "Mise en ligne", "Suivi"]
-
-const VITRINE = {
-  Cadrage: ["Appel de cadrage : objectif du site, pages, exemples qu'il aime", "Envoyer le devis", "Devis signé et acompte encaissé", "Fixer la date de mise en ligne avec le client"],
-  Contenus: ["Envoyer au client la liste de ce qu'il nous faut (textes, photos, logo)", "Récupérer les textes et les photos", "Récupérer l'accès au nom de domaine"],
-  Design: ["Maquette de l'accueil, ordinateur et téléphone", "Retour du client sur l'accueil", "Maquettes des autres pages"],
-  Développement: ["Construire les pages", "Tester sur téléphone, tablette et ordinateur", "Tester le formulaire de contact pour de vrai", "Titres, descriptions et image de partage", "Mentions légales et cookies"],
-  "Mise en ligne": ["Validation finale du client, par écrit", "Brancher le nom de domaine et vérifier le cadenas", "Rediriger les anciennes adresses du site", "Déclarer le site à Google (Search Console)"],
-  Suivi: ["Facturer et encaisser le solde", "Montrer au client comment modifier son site", "Créer le rappel de renouvellement du domaine", "Demander un avis, et deux contacts à appeler de sa part"],
+/** Où en est la vente, de 1 (prospect choisi) à 6 (vendu), lu dans les étapes cochées. Sert aux chiffres de la page Projets. */
+export function niveauCalcule(a) {
+  let n = 1
+  for (const e of a.etapes) {
+    const p = PALIERS[e.nom]
+    if (p && (p[1] === "fini" ? e.faites === e.total : e.faites > 0)) n = Math.max(n, p[0])
+  }
+  if (a.taches.some((t) => t.faitLe && t.titre === TACHE_VENDU)) n = 6
+  return n
 }
-const BOUTIQUE = structuredClone(VITRINE)
-BOUTIQUE.Cadrage.splice(1, 0, "Choisir le paiement, la livraison et la gestion du stock")
-BOUTIQUE.Contenus.splice(2, 0, "Récupérer le catalogue : photos, prix, stocks")
-BOUTIQUE.Développement.push("Conditions de vente et droit de rétractation", "Passer une vraie commande de test, puis la rembourser")
+/** Les anciens projets gardent leurs jalons cochés à la main : on prend le plus avancé des deux. */
+export const niveau = (p, espace = outils.donnees()?.espace) => Math.max(jalonsFaits(p), espace ? niveauCalcule(avancement(espace, p.id)) : 0)
 
-export const MODELES = { vitrine: { nom: "Site vitrine", etapes: VITRINE }, boutique: { nom: "Boutique", etapes: BOUTIQUE }, vide: { nom: "Sans liste", etapes: {} } }
-
-/** Crée un projet et, d'un coup, toutes les tâches de son modèle. */
-/** Le suivi d'un site, du choix du prospect à la vente. Indépendant des étapes et des tâches ci-dessous.
- *  Gardé dans le champ « etape » du projet (que le tableau sait déjà enregistrer) : le nombre de jalons franchis, de 0 à 6. */
+/** Avant les parcours, l'avancement d'un site se cochait à la main : six jalons, du choix du prospect à la vente.
+ *  Le nombre de jalons franchis reste dans le champ « etape » du projet : un ancien projet ne recule jamais. */
 export const JALONS = [
   "Prospect sélectionné pour développement",
   "Charte graphique récupérée, triée ou créée",
@@ -166,7 +164,8 @@ export const JALONS = [
 ]
 export const jalonsFaits = (p) => Math.min(JALONS.length, Math.max(0, Math.floor(Number(p.etape) || 0)))
 
-export function creerProjet({ nom, client = "", montant = "", contact = "", prospect = "", modele = "vitrine" }, moi, aujourdhui) {
+/** Crée un projet et, d'un coup, toutes les tâches de son parcours. */
+export function creerProjet({ nom, client = "", montant = "", contact = "", prospect = "", modele = "maquette" }, moi, aujourdhui) {
   const id = nouvelId("projets")
   ecrire("projets", id, { nom, client, montant, contact, prospect, etape: "1", balle: moi, balleDepuis: aujourdhui, qui: "Les deux" }, { trace: `a créé le projet ${nom}` })
   let ordre = 0
@@ -176,19 +175,63 @@ export function creerProjet({ nom, client = "", montant = "", contact = "", pros
 
 export const projetsActifs = (espace) => [...espace.projets].filter((p) => !p.termineLe).sort((a, b) => (a.echeance || "9") < (b.echeance || "9") ? -1 : (a.echeance || "9") > (b.echeance || "9") ? 1 : a.creeLe < b.creeLe ? -1 : 1)
 
-const parOrdre = (a, b) => (Number(a.ordre) || 9999) - (Number(b.ordre) || 9999) || (a.creeLe < b.creeLe ? -1 : 1)
+const rang = (t) => Number(t.ordre) || 9999
+const parOrdre = (a, b) => rang(a) - rang(b) || (a.creeLe < b.creeLe ? -1 : 1)
 export const tachesDe = (espace, projet) => espace.taches.filter((t) => t.projet === projet).sort(parOrdre)
 
-/** L'avancement, calculé à partir des tâches cochées : rien à mettre à jour à la main. */
+/** L'avancement, calculé à partir des tâches cochées : rien à mettre à jour à la main.
+ *  Chaque projet a ses propres étapes : le nom écrit dans ses tâches, dans l'ordre des tâches. Les tâches sans étape restent à part. */
 export function avancement(espace, projet) {
   const taches = tachesDe(espace, projet)
-  const etapes = ETAPES.map((nom) => {
+  const noms = [...new Set(taches.map((t) => t.etape).filter(Boolean))]
+  const etapes = noms.map((nom) => {
     const t = taches.filter((x) => x.etape === nom)
-    return { nom, total: t.length, faites: t.filter((x) => x.faitLe).length }
-  }).filter((e) => e.total)
+    return { nom, taches: t, total: t.length, faites: t.filter((x) => x.faitLe).length, debut: rang(t[0]), fin: Math.max(...t.map(rang)) }
+  })
+  const autres = taches.filter((t) => !t.etape)
   const reste = taches.filter((t) => !t.faitLe)
   const encours = etapes.find((e) => e.faites < e.total)
-  return { taches, etapes, encours, faites: taches.length - reste.length, total: taches.length, prochaine: reste[0] || null, reste }
+  const prochaine = encours?.taches.find((t) => !t.faitLe) || reste[0] || null
+  return { taches, etapes, autres, encours, faites: taches.length - reste.length, total: taches.length, prochaine, reste }
+}
+
+/** Les étapes à montrer : celles des tâches, plus celles qu'on vient d'ajouter et qui attendent leur première tâche. */
+export function etapesAvec(a, vides = []) {
+  const neuves = vides.filter((v) => !a.etapes.some((e) => e.nom === v.nom)).map((v) => ({ nom: v.nom, taches: [], total: 0, faites: 0, debut: v.ordre, fin: v.ordre, neuve: true }))
+  return [...a.etapes, ...neuves].sort((x, y) => x.debut - y.debut)
+}
+
+/** La place juste après l'étape « nom » (ou après la dernière), avant la suivante : pour une tâche en fin d'étape ou une nouvelle étape. */
+export function rangApres(liste, nom = "") {
+  const i = nom ? liste.findIndex((e) => e.nom === nom) : liste.length - 1
+  if (i < 0) return 1
+  const fin = liste[i].fin
+  const suivante = liste[i + 1]?.debut
+  return suivante > fin ? (fin + suivante) / 2 : fin + 1
+}
+
+/** Passe un projet sur un autre parcours. Les tâches écrites d'avance et pas encore faites sont remplacées ;
+ *  celles déjà faites et celles ajoutées à la main restent (dans « Autres tâches » si leur étape n'existe plus). */
+export function changerParcours(espace, projet, modele, trace) {
+  const etapes = MODELES[modele].etapes
+  let phrase = trace
+  const dire = () => [phrase, (phrase = "")][0]
+  const gardees = []
+  for (const t of tachesDe(espace, projet)) {
+    if (!t.faitLe && TITRES.has(t.titre)) supprimer("taches", t.id, dire())
+    else gardees.push(t)
+  }
+  const placees = new Set()
+  let ordre = 0
+  for (const [etape, titres] of Object.entries(etapes)) {
+    for (const titre of titres) {
+      const deja = gardees.find((t) => t.titre === titre && !placees.has(t))
+      if (deja) placees.add(deja) && ecrire("taches", deja.id, { etape, ordre: ++ordre }, { trace: dire() })
+      else ecrire("taches", nouvelId("taches"), { projet, titre, etape, ordre: ++ordre }, { trace: dire() })
+    }
+    for (const t of gardees.filter((x) => x.etape === etape && !placees.has(x))) placees.add(t) && ecrire("taches", t.id, { ordre: ++ordre }, { trace: dire() })
+  }
+  for (const t of gardees.filter((x) => x.etape && !placees.has(x))) ecrire("taches", t.id, { etape: "", ordre: "" }, { trace: dire() })
 }
 
 // La fiche d'un prospect que vous avez trouvé vous-mêmes : une par projet, avec le même identifiant à la première lettre près.
@@ -200,8 +243,8 @@ export function ecrireFiche(espace, projet, valeurs) {
   ecrire("fiches", idFiche(projet.id), { ...valeurs, ...(nouvelle ? { projet: projet.id } : {}) }, { trace: nouvelle ? `a rempli la fiche de ${projet.nom}` : "" })
 }
 
-/** Vendu : dernier jalon franchi, acompte déjà reçu, ou prospect passé en « Signé ». Avant ça, le montant n'est qu'un CA potentiel. */
-const estVendu = (p, prospects) => jalonsFaits(p) === JALONS.length || Number(p.encaisse) > 0 || prospects.some((x) => x.id === p.prospect && x.statut === "Signé")
+/** Vendu : étape « Vendu » finie (ou dernier jalon franchi), acompte déjà reçu, ou prospect passé en « Signé ». Avant ça, le montant n'est qu'un CA potentiel. */
+export const estVendu = (p, prospects) => niveau(p) === JALONS.length || Number(p.encaisse) > 0 || prospects.some((x) => x.id === p.prospect && x.statut === "Signé")
 export const resteAEncaisser = (p, prospects) => (estVendu(p, prospects) ? Math.max(0, (Number(p.montant) || 0) - (Number(p.encaisse) || 0)) : 0)
 
 /** Un lien par ligne : « Maquette https://… » ou juste l'adresse. */

@@ -129,6 +129,10 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, mascotte }
     if (table === "agenda" && col === "date" && !valeur) return rendre()
     if (table === "taches" && col === "qui" && valeur === lui) trace = `a confié « ${o.titre} » à ${lui}`
     if (table === "taches" && col === "projet") v.etape = ""
+    if (table === "taches" && col === "etape") {
+      v.ordre = valeur ? E.rangApres(etapesDe(o.projet), valeur) : ""
+      oublierVide(o.projet, valeur)
+    }
     if (table === "agenda" && (col === "date" || col === "debut")) trace = `a déplacé « ${o.titre} » au ${dateCourte(col === "date" ? valeur : o.date)}${(col === "debut" ? valeur : o.debut) ? ` à ${col === "debut" ? valeur : o.debut}` : ""}`
     E.ecrire(table, id, v, { trace })
     rendre()
@@ -147,9 +151,16 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, mascotte }
     if (p && (E.ficheDe(espace(), p.id)?.[el.dataset.col] || "") !== el.value) E.ecrireFiche(espace(), p, { [el.dataset.col]: el.value })
   }
 
+  /** Les étapes d'un projet, avec celles qui attendent leur première tâche. */
+  const etapesDe = (projet) => E.etapesAvec(E.avancement(espace(), projet), s.etapesVides[projet])
+  const oublierVide = (projet, nom) => {
+    if (s.etapesVides[projet]) s.etapesVides[projet] = s.etapesVides[projet].filter((v) => v.nom !== nom)
+  }
+
   function creerTache({ titre, qui = "", date = "", projet = "", etape = "" }) {
     if (!titre) return toast("Écris d'abord ce qu'il faut faire")
-    const ordre = projet && etape ? Math.max(0, ...E.tachesDe(espace(), projet).filter((t) => t.etape === etape).map((t) => Number(t.ordre) || 0)) + 0.1 : ""
+    const ordre = projet && etape ? E.rangApres(etapesDe(projet), etape) : ""
+    if (projet && etape) oublierVide(projet, etape)
     E.ecrire("taches", E.nouvelId("taches"), { titre, qui, echeance: date, projet, etape, ordre }, { trace: qui === E.autre(s.moi) || qui === "Les deux" ? `a ajouté « ${titre} » pour ${qui === "Les deux" ? "vous deux" : qui}` : "" })
     rendre()
     return true
@@ -180,13 +191,13 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, mascotte }
 
   const actions = {
     ouvrir(el) {
-      const { genre, id } = el.dataset
+      const { genre, id, valeur = "" } = el.dataset
       if (genre === "relais") ouvrir({ genre, texte: brouillonRelais(s) }, "#relais-texte")
-      else ouvrir({ genre, id })
+      else ouvrir({ genre, id, valeur })
     },
     ajouter(el) {
       const type = el.dataset.valeur || (s.vue === "notes" ? "note" : s.vue === "projets" ? "projet" : s.vue === "agenda" ? "rdv" : "tache")
-      ouvrir({ genre: "ajout", type, texte: "", qui: "", date: el.dataset.date || "", debut: "", fin: "", lieu: "", projet: s.vue === "projet" ? s.projet : "", modele: "vitrine", source: "agent" }, "#ajout-texte")
+      ouvrir({ genre: "ajout", type, texte: "", qui: "", date: el.dataset.date || "", debut: "", fin: "", lieu: "", projet: s.vue === "projet" ? s.projet : "", modele: "maquette", source: "agent" }, "#ajout-texte")
     },
     chercher() {
       if (s.donnees) ouvrir({ genre: "recherche", texte: "" }, "#champ-recherche")
@@ -214,32 +225,86 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, mascotte }
       rendre()
     },
     regler: (el) => regler(el.dataset.table, el.dataset.id, el.dataset.col, el.dataset.valeur),
-    // Un clic franchit le jalon (et ceux d'avant) ; un second clic sur le dernier franchi le défait.
-    jalon(el) {
-      const p = trouver("projets", el.dataset.id)
-      if (!p) return
-      const n = Number(el.dataset.valeur)
-      const avant = E.jalonsFaits(p)
-      const apres = avant === n ? n - 1 : n
-      E.ecrire("projets", p.id, { etape: String(apres) }, { trace: apres > avant ? `a franchi « ${E.JALONS[apres - 1]} » sur ${p.nom}` : `a annulé « ${E.JALONS[avant - 1]} » sur ${p.nom}` })
-      const r = el.getBoundingClientRect()
-      rendre()
-      // Le site est vendu : on fête ça.
-      if (apres === E.JALONS.length && avant < apres) {
-        pluieDeBillets(r.left + r.width / 2, r.top + r.height / 2)
-        toast("Bravo, site vendu ! 🎉")
-      }
-    },
     "t-cocher"(el) {
       const t = trouver("taches", el.dataset.id)
       if (!t) return
       const fait = !t.faitLe
+      const p = t.projet && trouver("projets", t.projet)
+      const avant = p ? E.niveau(p) : 0
       E.ecrire("taches", t.id, { faitLe: fait ? s.aujourdhui : "", faitPar: fait ? s.moi : "" }, { trace: `a ${fait ? "terminé" : "rouvert"} « ${t.titre} »` })
+      const r = el.getBoundingClientRect()
       rendre()
-      if (fait) {
-        mascotte()?.saute(0.6)
-        toast("Fait !", { nom: "Annuler", faire: () => actions["t-cocher"](el) })
+      if (!fait) return
+      const annuler = { nom: "Annuler", faire: () => actions["t-cocher"](el) }
+      // Le site est vendu : on fête ça.
+      if (p && avant < E.JALONS.length && E.niveau(p) === E.JALONS.length) {
+        pluieDeBillets(r.left + r.width / 2, r.top + r.height / 2)
+        return toast("Bravo, site vendu ! 🎉", annuler)
       }
+      mascotte()?.saute(0.6)
+      const etape = p && t.etape && E.avancement(espace(), p.id).etapes.find((e) => e.nom === t.etape)
+      toast(etape && etape.faites === etape.total ? `Étape « ${t.etape} » terminée 👏` : "Fait !", annuler)
+    },
+    /** Monte ou descend une tâche dans son étape. */
+    "t-deplacer"(el) {
+      const t = trouver("taches", el.dataset.id)
+      if (!t) return
+      const sens = Number(el.dataset.valeur)
+      const groupe = E.tachesDe(espace(), t.projet).filter((x) => (x.etape || "") === (t.etape || ""))
+      const voisine = groupe[groupe.indexOf(t) + sens]
+      if (!voisine) return
+      const [a, b] = [Number(t.ordre) || 9999, Number(voisine.ordre) || 9999]
+      if (a !== b) {
+        E.ecrire("taches", t.id, { ordre: b })
+        E.ecrire("taches", voisine.id, { ordre: a })
+      } else E.ecrire("taches", t.id, { ordre: a + sens * 0.001 })
+      rendre()
+    },
+    /** Depuis la barre des étapes : ouvre l'étape et l'amène à l'écran. */
+    "etape-voir"(el) {
+      s.ouverts[`${s.projet}${el.dataset.valeur}`] = true
+      rendre()
+      document.querySelector(`.etape-p[data-nom="${CSS.escape(el.dataset.valeur)}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" })
+    },
+    /** Ouvre la fiche du prospect, sur son message prêt. */
+    "voir-message"(el) {
+      const p = trouver("projets", el.dataset.id)
+      const agent = p && prospect(p.prospect)
+      s.ouverts[agent?.message ? `prospect${p.id}` : `fiche${p.id}`] = true
+      rendre()
+      document.querySelector(".projet-prospect .prospect-lie")?.scrollIntoView({ behavior: "smooth", block: "start" })
+    },
+    /** Retire une étape et ses tâches, avec de quoi annuler. */
+    "etape-retirer"(el) {
+      const p = trouver("projets", el.dataset.id)
+      const nom = el.dataset.valeur
+      if (!p) return
+      const taches = E.tachesDe(espace(), p.id).filter((t) => t.etape === nom)
+      if (taches.length && !confirm(`Retirer l'étape « ${nom} » et ses ${taches.length} tâche${taches.length > 1 ? "s" : ""} ?`)) return
+      oublierVide(p.id, nom)
+      taches.forEach((t, i) => E.supprimer("taches", t.id, i ? "" : `a retiré l'étape « ${nom} » de ${p.nom}`))
+      s.feuille = null
+      rendre()
+      if (taches.length)
+        toast("Étape retirée", {
+          nom: "Annuler",
+          faire() {
+            for (const t of taches) E.restaurer("taches", t)
+            rendre()
+          },
+        })
+    },
+    /** Passe le projet sur un autre parcours. */
+    parcours(el) {
+      const p = trouver("projets", el.dataset.id)
+      const m = E.MODELES[el.dataset.valeur]
+      if (el.classList.contains("actif")) return toast("C'est déjà le parcours de ce projet")
+      if (!p || !m || !confirm(`Passer ${p.nom} sur le parcours « ${m.nom} » ?\n\nLes tâches prévues et pas encore faites seront remplacées. Celles déjà faites et les vôtres restent.`)) return
+      E.changerParcours(espace(), p.id, el.dataset.valeur, `a passé ${p.nom} sur le parcours « ${m.nom} »`)
+      s.etapesVides[p.id] = []
+      s.feuille = null
+      rendre()
+      toast(`Parcours « ${m.nom} »`)
     },
     /** Le client a été relancé : le compteur repart, il reviendra dans la journée s'il ne répond pas sous 5 jours. */
     "client-relance"(el) {
@@ -394,6 +459,37 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, mascotte }
       champ.value = ""
       creerTache({ ...r, projet: s.projet, etape: form.dataset.etape })
     },
+    /** Une étape de plus, après une autre ou à la fin. Elle reste à l'écran jusqu'à sa première tâche. */
+    "etape-nouvelle"(form) {
+      const champ = form.querySelector("input")
+      const nom = champ.value.trim().replace(/\s+/g, " ")
+      const projet = form.dataset.id
+      if (!nom) return
+      const liste = etapesDe(projet)
+      if (liste.some((e) => e.nom === nom)) return toast("Cette étape existe déjà")
+      champ.value = ""
+      s.etapesVides[projet] = [...(s.etapesVides[projet] || []), { nom, ordre: E.rangApres(liste, form.dataset.apres) }]
+      s.ouverts[`${projet}${nom}`] = true
+      s.feuille = null
+      rendre()
+      const etape = document.querySelector(`.etape-p[data-nom="${CSS.escape(nom)}"]`)
+      etape?.scrollIntoView({ behavior: "smooth", block: "center" })
+      etape?.querySelector(".ajout-ligne input")?.focus({ preventScroll: true })
+    },
+    "etape-renommer"(form) {
+      const p = trouver("projets", form.dataset.id)
+      const ancien = form.dataset.etape
+      const nouveau = form.querySelector("input").value.trim().replace(/\s+/g, " ")
+      if (!p || !nouveau || nouveau === ancien) return
+      const taches = E.tachesDe(espace(), p.id).filter((t) => t.etape === ancien)
+      if (etapesDe(p.id).some((e) => e.nom === nouveau) && !confirm(`L'étape « ${nouveau} » existe déjà. Réunir les deux ?`)) return
+      taches.forEach((t, i) => E.ecrire("taches", t.id, { etape: nouveau }, { trace: i ? "" : `a renommé l'étape « ${ancien} » en « ${nouveau} » sur ${p.nom}` }))
+      for (const v of s.etapesVides[p.id] || []) if (v.nom === ancien) v.nom = nouveau
+      s.ouverts[`${p.id}${nouveau}`] = s.ouverts[`${p.id}${ancien}`]
+      s.feuille = null
+      rendre()
+      toast("Étape renommée")
+    },
     fil(form) {
       const champ = form.querySelector("input")
       const texte = champ.value.trim()
@@ -501,5 +597,17 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, mascotte }
   addEventListener("pagehide", toutEnregistrer)
   document.addEventListener("visibilitychange", () => document.hidden && toutEnregistrer())
 
-  return { actions, enregistrerFiche, monterEditeur, rafraichirNote, quitterNote, conflit, etatNote }
+  /** Les tâches d'une liste, dans l'ordre où on vient de les glisser. Elles reprennent les places qu'elles avaient
+   *  à elles toutes : l'étape garde la sienne dans le parcours. */
+  function ranger(ids) {
+    const taches = ids.map((id) => trouver("taches", id)).filter(Boolean)
+    const place = (t) => Number(t.ordre) || 9999
+    const places = taches.map(place).sort((a, b) => a - b)
+    // Deux places égales ne diraient pas laquelle passe devant : on les écarte un peu.
+    for (let i = 1; i < places.length; i++) if (places[i] <= places[i - 1]) places[i] = Math.round((places[i - 1] + 0.001) * 1000) / 1000
+    taches.forEach((t, i) => place(t) !== places[i] && E.ecrire("taches", t.id, { ordre: places[i] }))
+    rendre()
+  }
+
+  return { actions, enregistrerFiche, monterEditeur, rafraichirNote, quitterNote, conflit, etatNote, ranger }
 }

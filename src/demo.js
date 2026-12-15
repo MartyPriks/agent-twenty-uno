@@ -2,6 +2,7 @@
 // Tous les noms sont inventés.
 
 import { jourParis } from "./outils.js"
+import { MODELES } from "./parcours.js"
 
 const jour = (decalage) => {
   const d = new Date()
@@ -97,22 +98,26 @@ let numero = 0
 const T = (projet, etape, titre, o = {}) => O(`tdemo${String(++numero).padStart(5, "0")}`, { projet, etape, titre, ordre: String(numero), qui: "", echeance: "", faitLe: "", faitPar: "", ...o })
 const fait = (j, par) => ({ faitLe: jour(j), faitPar: par })
 const G = "pdemogalet", B = "pdemobollu", V = "pdemovelos", M = "pdemomarmo"
+/** Toutes les tâches d'un parcours : les « faites » premières cochées (les plus anciennes d'abord), et quelques-unes confiées à l'un de vous. */
+const parcours = (projet, modele, faites, par, details = {}) =>
+  Object.entries(MODELES[modele].etapes).flatMap(([etape, titres]) => titres.map((titre) => [etape, titre])).map(([etape, titre], i) =>
+    T(projet, etape, titre, { ...(i < faites ? fait(i - faites, par[i % par.length]) : {}), ...details[titre] }))
 
 const espace = {
   projets: [
-    O(G, { nom: "Galet Doux céramique", etape: "5", client: "Inès Valmorin", balle: "Martin", balleDepuis: jour(-1), qui: "Les deux", echeance: jour(18), montant: "2800", encaisse: "1120", contact: "Inès · 06 00 00 00 00 · ines@exemple.fr", liens: "Maquette https://www.figma.com\nPhotos du client https://drive.google.com", prospect: "d10", termineLe: "" }, -8),
+    O(G, { nom: "Galet Doux céramique", etape: "1", client: "Inès Valmorin", balle: "Martin", balleDepuis: jour(-1), qui: "Les deux", echeance: jour(18), montant: "2800", encaisse: "1120", contact: "Inès · 06 00 00 00 00 · ines@exemple.fr", liens: "Maquette https://www.figma.com\nPhotos du client https://drive.google.com", prospect: "d10", termineLe: "" }, -16),
     O(B, { nom: "Bol Lunaire", etape: "6", client: "Kenji et Louise", balle: "Client", balleDepuis: jour(-6), qui: "Martin", echeance: jour(32), montant: "3200", encaisse: "0", contact: "bonjour@exemple.fr", liens: "", prospect: "d9", termineLe: "" }, -6, "Martin"),
-    O(M, { nom: "Marmotte Nomade", etape: "3", client: "Salomé Brévent, fondatrice", balle: "Nino", balleDepuis: jour(-1), qui: "Les deux", echeance: "", montant: "4000", encaisse: "", contact: "Salomé Brévent, fondatrice · salome@exemple.fr", liens: "", prospect: "d5", termineLe: "" }, -1),
+    O(M, { nom: "Marmotte Nomade", etape: "1", client: "Salomé Brévent, fondatrice", balle: "Nino", balleDepuis: jour(-1), qui: "Les deux", echeance: "", montant: "4000", encaisse: "", contact: "Salomé Brévent, fondatrice · salome@exemple.fr", liens: "", prospect: "d5", termineLe: "" }, -6),
     O(V, { nom: "Twenty Uno : nos réseaux", etape: "1", client: "", balle: "Nino", balleDepuis: jour(0), qui: "Nino", echeance: "", montant: "", encaisse: "", contact: "", liens: "", prospect: "", termineLe: "" }, -2),
   ],
   fiches: [],
   taches: [
-    T(G, "Cadrage", "Appel de cadrage : objectif du site, pages, exemples qu'il aime", fait(-8, "Nino")), T(G, "Cadrage", "Envoyer le devis", fait(-8, "Nino")), T(G, "Cadrage", "Devis signé et acompte encaissé", fait(-7, "Martin")),
-    T(G, "Contenus", "Envoyer au client la liste de ce qu'il nous faut (textes, photos, logo)", fait(-6, "Nino")), T(G, "Contenus", "Récupérer les textes et les photos", fait(-2, "Nino")), T(G, "Contenus", "Récupérer l'accès au nom de domaine", { qui: "Nino", echeance: jour(2) }),
-    T(G, "Design", "Maquette de l'accueil, ordinateur et téléphone", { qui: "Martin", echeance: jour(0) }), T(G, "Design", "Retour du client sur l'accueil"), T(G, "Design", "Maquettes des autres pages", { qui: "Nino" }),
-    T(G, "Développement", "Construire les pages"), T(G, "Développement", "Tester le formulaire de contact pour de vrai"), T(G, "Mise en ligne", "Brancher le nom de domaine et vérifier le cadenas"), T(G, "Suivi", "Facturer et encaisser le solde"),
+    // Galet Doux : vendu, on est en train de livrer.
+    ...parcours(G, "maquette", 14, ["Martin", "Nino"], { "Maquettes des autres pages": { qui: "Martin", echeance: jour(0) }, "Construire les pages": { qui: "Nino", echeance: jour(4) }, "Tester sur téléphone, tablette et ordinateur, formulaire compris": { qui: "Les deux" } }),
+    T(G, "Livrer", "Shooting des pièces dans l'atelier", { qui: "Nino", echeance: jour(2) }),
     T(B, "Cadrage", "Appel de cadrage : objectif du site, pages, exemples qu'il aime", fait(-7, "Martin")), T(B, "Cadrage", "Envoyer le devis", fait(-6, "Martin")), T(B, "Cadrage", "Devis signé et acompte encaissé"), T(B, "Contenus", "Récupérer la carte et les photos"), T(B, "Design", "Maquette de l'accueil, ordinateur et téléphone"),
-    T(M, "Design", "Maquette de l'accueil, ordinateur et téléphone", fait(-1, "Nino")), T(M, "Développement", "Tester sur téléphone, tablette et ordinateur", { qui: "Nino" }),
+    // Marmotte Nomade : la maquette est prête, il reste à écrire au prospect.
+    ...parcours(M, "boutique", 5, ["Nino"], { "Relire le message prêt et l'adapter": { qui: "Martin", echeance: jour(0) }, "Envoyer l'e-mail avec le lien de la maquette": { qui: "Martin", echeance: jour(1) } }),
     T(V, "", "Trois posts avant / après pour Instagram", { qui: "Nino", echeance: jour(3) }), T(V, "", "Choisir les projets à montrer", { qui: "Les deux", echeance: jour(1) }),
     T("", "", "Envoyer la facture d'acompte au comptable", { qui: "Martin", echeance: jour(-1) }), T("", "", "Trouver un imprimeur pour les cartes de visite", { qui: "Martin" }), T("", "", "Répondre à la galerie Plume d'Eau", { qui: "Martin", ...fait(0, "Martin") }),
   ],

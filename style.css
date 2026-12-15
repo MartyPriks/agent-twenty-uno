@@ -24,8 +24,9 @@
   --rayon: 28px;
   --rayon-m: 20px;
   --rayon-s: 14px;
-  --ombre: 0 1px 1px rgba(10, 10, 30, 0.02), 0 10px 30px -10px rgba(20, 20, 50, 0.1);
-  --ombre-forte: 0 2px 4px rgba(10, 10, 30, 0.04), 0 24px 60px -16px rgba(20, 20, 50, 0.22);
+  --ombre: 0 0 #0000;
+  --ombre-forte: 0 0 0 1px rgba(16, 16, 28, 0.1);
+  --douceur: cubic-bezier(0.22, 1, 0.36, 1);
   --police: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   color-scheme: light;
 }
@@ -104,23 +105,40 @@ h2.section b { font-weight: 700; }
 /* ─── Boutons et pilules ─────────────────────────────────────────────────── */
 
 .bouton {
-  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-  height: 52px; padding: 0 26px; border-radius: 999px;
-  background: radial-gradient(120% 140% at 50% 0%, #3a3a40 0%, #0e0e10 60%);
-  color: #fff; font-weight: 600; font-size: 15.5px; text-decoration: none;
-  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  position: relative; isolation: isolate;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 44px; padding: 0 20px; border-radius: 999px; white-space: nowrap;
+  background-color: var(--encre); color: #fff; font-weight: 600; font-size: 14.5px; text-decoration: none;
+  box-shadow: inset 0 0 0 1.5px var(--encre);
+  transition: background-color 0.4s var(--douceur), color 0.4s var(--douceur), box-shadow 0.4s var(--douceur), transform 0.2s ease;
 }
+/* Le léger reflet du haut, qui s'efface en douceur au survol. */
+.bouton::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(120% 140% at 50% 0%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 60%);
+  transition: opacity 0.4s var(--douceur);
+}
+.bouton svg { flex: none; }
 .bouton:active { transform: scale(0.97); }
+.bouton:focus-visible { outline: 2px solid var(--bleu); outline-offset: 3px; }
 .bouton.petit { height: 40px; padding: 0 18px; font-size: 14px; }
 .bouton.clair {
-  background: #fff; color: var(--encre);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 18px -8px rgba(20, 20, 50, 0.18), inset 0 0 0 1px var(--ligne);
+  background-color: #fff; color: var(--encre);
+  box-shadow: inset 0 0 0 1px var(--ligne);
 }
-.bouton.bleu { background: linear-gradient(180deg, #4c82ff, #2d6bff); box-shadow: 0 10px 24px -10px rgba(45, 107, 255, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+.bouton.clair::before { opacity: 0; }
+.bouton.bleu { background-color: var(--bleu); box-shadow: inset 0 0 0 1.5px var(--bleu); }
+/* Au survol : le noir passe en blanc, avec un contour et un texte noirs. */
+@media (hover: hover) {
+  .bouton:hover { background-color: #fff; color: var(--encre); box-shadow: inset 0 0 0 1.5px var(--encre); }
+  .bouton:hover::before { opacity: 0; }
+  .bouton.clair:hover { box-shadow: inset 0 0 0 1.5px var(--encre); }
+  .bouton.clair.texte-rouge:hover { box-shadow: inset 0 0 0 1.5px #c4303b; }
+  .bouton.bleu:hover { color: var(--bleu-texte); box-shadow: inset 0 0 0 1.5px var(--bleu); }
+}
 .rond {
   width: 42px; height: 42px; border-radius: 50%; display: inline-grid; place-items: center;
-  background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 16px -8px rgba(20, 20, 50, 0.2), inset 0 0 0 1px var(--ligne);
+  background: #fff; box-shadow: inset 0 0 0 1px var(--ligne);
   font-size: 17px; transition: transform 0.15s;
 }
 .rond:active { transform: scale(0.93); }
@@ -159,9 +177,21 @@ h2.section b { font-weight: 700; }
 .choix.avis button.actif[data-valeur="Bof"] { background: linear-gradient(180deg, #b9b9c2, #8e8e99); }
 .choix.avis button.actif[data-valeur="Pas pour nous"] { background: linear-gradient(180deg, #f8737b, #e0414c); }
 
-.segment { display: inline-flex; background: #ebebf0; border-radius: 999px; padding: 4px; gap: 2px; }
-.segment button { height: 34px; padding: 0 14px; border-radius: 999px; font-size: 13.5px; font-weight: 500; color: var(--doux); }
-.segment button.actif { background: #fff; color: var(--encre); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+/* Les sélecteurs : fond blanc, le choix en pilule noire, comme les boutons. */
+.segment { display: inline-flex; background: #fff; border-radius: 999px; padding: 4px; gap: 2px; box-shadow: inset 0 0 0 1px var(--ligne); }
+.segment button { height: 34px; padding: 0 14px; border-radius: 999px; font-size: 13.5px; font-weight: 500; color: var(--doux); transition: background-color 0.3s var(--douceur), color 0.3s var(--douceur); }
+.segment button.actif { background: var(--encre); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14); }
+/* La pilule qui glisse d'un choix à l'autre (src/curseur.js), dans les sélecteurs et les onglets du bas. */
+.segment { position: relative; }
+.segment > button, .nav > button { position: relative; z-index: 1; }
+.curseur { position: absolute; z-index: 0; background: var(--encre); pointer-events: none; transition: left 0.42s var(--douceur), top 0.42s var(--douceur), width 0.42s var(--douceur), height 0.42s var(--douceur); }
+.curseur-anime > button.actif { background: transparent; box-shadow: none; animation: vers-blanc 0.42s var(--douceur) both; }
+.curseur-anime > button.quitte { animation: vers-gris 0.42s var(--douceur) both; }
+@keyframes vers-blanc { from { color: var(--doux); } to { color: #fff; } }
+@keyframes vers-gris { from { color: #fff; } to { color: var(--doux); } }
+@media (hover: hover) { .segment button:not(.actif):hover { background: #f4f4f7; color: var(--encre); } }
+.segment .nombre { color: var(--pale); transition: color 0.3s var(--douceur); }
+.segment .actif .nombre { color: rgba(255, 255, 255, 0.62); }
 
 /* ─── Navigation (pilule flottante) ──────────────────────────────────────── */
 
@@ -169,7 +199,7 @@ h2.section b { font-weight: 700; }
   position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%);
   display: flex; gap: 4px; padding: 6px; border-radius: 999px; z-index: 30;
   background: rgba(255, 255, 255, 0.78); backdrop-filter: saturate(1.8) blur(18px); -webkit-backdrop-filter: saturate(1.8) blur(18px);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 18px 40px -14px rgba(20, 20, 50, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+  box-shadow: inset 0 0 0 1px var(--ligne);
 }
 .nav button {
   height: 48px; padding: 0 18px; border-radius: 999px; display: inline-flex; align-items: center; gap: 8px;
@@ -189,7 +219,17 @@ h2.section b { font-weight: 700; }
 .avatar.Les.deux, .avatar.deux { background: radial-gradient(circle at 35% 30%, #b6a9ff, #7b66ff 70%); }
 .avatar.vide { background: #e9e9ef; color: var(--pale); box-shadow: none; }
 .avatar.petit { width: 24px; height: 24px; font-size: 10.5px; }
+.avatar.moyen { width: 44px; height: 44px; font-size: 16px; }
 .avatar.grand { width: 64px; height: 64px; font-size: 24px; }
+/* Le Memoji tient entier dans son rond, bien au centre. */
+.avatar.photo { overflow: hidden; }
+.avatar.photo img { width: 84%; height: 84%; object-fit: contain; pointer-events: none; user-select: none; }
+.avatar.Nino.photo img { width: 76%; height: 76%; }
+/* Les deux : Martin et Nino côte à côte, qui se chevauchent. */
+.duo { display: inline-flex; flex: none; }
+.duo > .avatar + .avatar { margin-left: -9px; box-shadow: 0 0 0 2px #fff, inset 0 -2px 4px rgba(0, 0, 0, 0.12); }
+.duo.petit > .avatar + .avatar { margin-left: -7px; }
+.duo.grand > .avatar + .avatar { margin-left: -16px; }
 
 /* ─── Scène de la mascotte ───────────────────────────────────────────────── */
 
@@ -208,7 +248,7 @@ h2.section b { font-weight: 700; }
   position: absolute; left: 18px; top: 18px; max-width: min(330px, 70%);
   background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   padding: 13px 16px; border-radius: 20px 20px 20px 6px; font-size: 14.5px; line-height: 1.4;
-  box-shadow: 0 8px 24px -12px rgba(20, 20, 60, 0.3); z-index: 2;
+  box-shadow: none; z-index: 2;
   animation: bulle-entre 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
 .bulle b { font-weight: 600; }
@@ -238,7 +278,7 @@ h2.section b { font-weight: 700; }
   background:
     repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.28) 0 6px, transparent 6px 12px),
     linear-gradient(90deg, #a597ff, #7b66ff);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 4px 12px -4px rgba(123, 102, 255, 0.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
   transition: width 1.2s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 .jauge.basse > i { background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.28) 0 6px, transparent 6px 12px), linear-gradient(90deg, #ffb07a, #ff6a2b); }
@@ -257,7 +297,7 @@ h2.section b { font-weight: 700; }
 .etape { background: #f7f7fa; border-radius: var(--rayon-m); padding: 14px 12px 12px; position: relative; }
 .etape .tuile {
   width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; font-size: 21px; margin-bottom: 12px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 6px 14px -8px rgba(30, 30, 80, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 .etape .nombre { font-size: 26px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
 .etape .libelle { font-size: 12.5px; color: var(--doux); margin-top: 5px; line-height: 1.3; }
@@ -321,7 +361,7 @@ h2.section b { font-weight: 700; }
 .note {
   width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; flex: none;
   font-weight: 700; font-size: 17px; letter-spacing: -0.02em;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 6px 14px -8px rgba(30, 30, 80, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 .note.n-haut { background: linear-gradient(145deg, #c9f2df, #86dcb6); color: #0d5c3c; }
 .note.n-moyen { background: linear-gradient(145deg, #fff1c2, #ffd772); color: #6b5100; }
@@ -341,7 +381,7 @@ h2.section b { font-weight: 700; }
 .colonne { background: #e9e9ef; border-radius: 24px; padding: 12px; min-height: 160px; scroll-snap-align: start; }
 .colonne-titre { display: flex; align-items: center; justify-content: space-between; font-weight: 600; font-size: 14px; padding: 4px 6px 12px; }
 .colonne-titre .compte { color: var(--pale); font-weight: 500; }
-.mini { background: #fff; border-radius: 16px; padding: 12px; margin-bottom: 8px; cursor: pointer; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); transition: transform 0.15s; }
+.mini { background: #fff; border-radius: 16px; padding: 12px; margin-bottom: 8px; cursor: pointer; box-shadow: none; transition: transform 0.15s; }
 .mini:hover { transform: translateY(-1px); }
 .mini-nom { font-weight: 600; font-size: 14px; line-height: 1.3; }
 .mini-bas { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; color: var(--doux); font-size: 12.5px; gap: 6px; }
@@ -363,12 +403,12 @@ h2.section b { font-weight: 700; }
 .message-info { font-size: 11.5px; color: var(--pale); margin: 2px 6px 8px; }
 .message-info.droite { align-self: flex-end; }
 .message-info.gauche { align-self: flex-start; display: flex; align-items: center; gap: 6px; }
-.message .retirer { position: absolute; left: -30px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 50%; background: #fff; color: var(--pale); font-size: 13px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); opacity: 0; transition: opacity 0.15s; }
+.message .retirer { position: absolute; left: -30px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 50%; background: #fff; color: var(--pale); font-size: 13px; box-shadow: none; opacity: 0; transition: opacity 0.15s; }
 .message:hover .retirer { opacity: 1; }
 @media (hover: none) { .message .retirer { opacity: 1; } }
 .saisie { display: flex; gap: 10px; align-items: flex-end; margin-top: 12px; background: #f4f4f7; border-radius: 26px; padding: 8px 8px 8px 18px; }
 .saisie textarea { flex: 1; border: 0; background: transparent; resize: none; outline: none; font-size: 15px; padding: 9px 0; max-height: 140px; min-height: 22px; line-height: 1.4; }
-.envoyer { width: 42px; height: 42px; border-radius: 50%; flex: none; display: grid; place-items: center; background: linear-gradient(180deg, #6b9bff, #2d6bff); color: #fff; box-shadow: 0 8px 18px -8px rgba(45, 107, 255, 0.8); transition: transform 0.15s, opacity 0.2s; }
+.envoyer { width: 42px; height: 42px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--bleu); color: #fff; box-shadow: none; transition: transform 0.15s, opacity 0.2s; }
 .envoyer:disabled { opacity: 0.35; }
 .envoyer svg { width: 18px; height: 18px; }
 .suggestions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
@@ -401,7 +441,7 @@ h2.section b { font-weight: 700; }
   position: fixed; z-index: 41; left: 50%; bottom: 0; transform: translateX(-50%);
   width: min(760px, 100%); max-height: 92vh; overflow-y: auto; overflow-x: hidden; background: var(--fond);
   border-radius: 32px 32px 0 0; padding: 10px 22px max(28px, env(safe-area-inset-bottom));
-  box-shadow: 0 -20px 60px -20px rgba(0, 0, 0, 0.3);
+  box-shadow: none;
   animation: monte 0.38s cubic-bezier(0.2, 1, 0.3, 1) both;
 }
 @media (min-width: 900px) { .feuille { bottom: 24px; border-radius: 32px; max-height: calc(100vh - 48px); } }
@@ -437,7 +477,7 @@ textarea.champ { resize: vertical; min-height: 84px; }
 .toast {
   position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%); z-index: 60;
   background: var(--encre); color: #fff; padding: 12px 20px; border-radius: 999px; font-size: 14px; font-weight: 500;
-  box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.5); animation: toast 2.8s ease both; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
+  box-shadow: none; animation: toast 2.8s ease both; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
 }
 @keyframes toast { 0% { opacity: 0; transform: translate(-50%, 16px) scale(0.95); } 10%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 6px); } }
 .confetti { position: fixed; top: -14px; width: 9px; height: 14px; border-radius: 3px; z-index: 70; pointer-events: none; animation: tombe linear forwards; }
@@ -514,7 +554,7 @@ input.champ[type="date"] { min-height: 46px; -webkit-appearance: none; appearanc
 select.champ { appearance: none; -webkit-appearance: none; min-height: 46px; padding-right: 34px; text-overflow: ellipsis; background: #f4f4f7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2366666f' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") no-repeat right 14px center; }
 
 /* Téléphone et tablette : cinq onglets avec leur nom, et le bouton « + ». */
-.plus-flottant { position: fixed; right: 18px; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 76px); z-index: 30; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: radial-gradient(120% 140% at 50% 0%, #3a3a40 0%, #0e0e10 60%); box-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.6); transition: transform 0.15s; }
+.plus-flottant { position: fixed; right: 18px; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 76px); z-index: 30; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--encre); box-shadow: inset 0 0 0 1.5px var(--encre); transition: transform 0.15s; }
 .plus-flottant:active { transform: scale(0.93); }
 .plus-flottant svg { width: 22px; height: 22px; }
 .nav button { position: relative; }
@@ -536,7 +576,7 @@ select.champ { appearance: none; -webkit-appearance: none; min-height: 46px; pad
 }
 .chercher { display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 12px; border-radius: 12px; background: #f4f4f7; color: var(--doux); font-size: 14px; }
 .chercher kbd { margin-left: auto; font: inherit; font-size: 12px; color: var(--doux); }
-.lateral .ajouter { gap: 7px; border-radius: 12px; flex: none; }
+.lateral .ajouter { gap: 7px; flex: none; }
 .menu { display: grid; gap: 2px; margin-top: 8px; }
 .menu button, .menu-projets button { display: flex; align-items: center; gap: 11px; min-height: 40px; padding: 0 12px; border-radius: 12px; color: var(--doux); font-size: 14.5px; font-weight: 500; text-align: left; transition: background 0.15s; }
 .menu button svg { width: 19px; height: 19px; flex: none; }
@@ -590,7 +630,6 @@ select.champ { appearance: none; -webkit-appearance: none; min-height: 46px; pad
 .ajout-ligne.discret .champ { background: transparent; padding: 10px 0 10px 40px; }
 .ajout-ligne.discret .champ:focus { box-shadow: none; }
 .surtitre .lien { margin: -8px 0; }
-.projet-page .progres { margin: 14px 0 10px; }
 .carte .deux-champs + .etiquette { margin-top: 16px; }
 .choix.avis { display: grid; grid-template-columns: repeat(4, minmax(0, max-content)); }
 @media (max-width: 1500px) and (min-width: 1000px), (max-width: 430px) { .choix.avis button { padding-left: 9px; padding-right: 10px; gap: 5px; } }
@@ -626,37 +665,21 @@ select.champ { appearance: none; -webkit-appearance: none; min-height: 46px; pad
 @media (min-width: 1000px) { .avec-menu .app > .retour { width: 100%; } }
 .titre-saisie { width: 100%; border: 0; background: transparent; padding: 0; outline: none; font-size: 30px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; text-overflow: ellipsis; }
 .titre-saisie::placeholder { color: #b9b9c2; }
-.projet-page { margin-bottom: 18px; }
-/* Les six jalons d'un site : à cliquer pour les franchir. */
-.jalons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0 6px; }
-.jalon { display: flex; align-items: flex-start; gap: 10px; min-height: 52px; padding: 10px 12px; border-radius: var(--rayon-s); background: #f4f4f7; text-align: left; font-size: 13.5px; line-height: 1.3; color: var(--doux); transition: background .15s, color .15s; }
-.jalon:hover { background: #ececf1; }
-.jalon-rond { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; background: #fff; font-size: 12px; font-weight: 600; color: var(--pale); box-shadow: inset 0 0 0 1px var(--ligne); }
-.jalon.fait { background: var(--bleu-pale); color: var(--bleu-texte); }
-.jalon.fait .jalon-rond { background: var(--bleu); color: #fff; box-shadow: none; }
-.jalons.avance .jalon.fait { background: var(--vert-pale); color: var(--vert-texte); }
-.jalons.avance .jalon.fait .jalon-rond { background: var(--vert); }
 /* Confettis du site vendu : par-dessus tout, sans jamais gêner les clics. */
 .fete { position: fixed; inset: 0; z-index: 90; pointer-events: none; overflow: hidden; }
 .fete-piece { position: absolute; left: 0; top: 0; line-height: 1; will-change: transform, opacity; user-select: none; }
-.fete-bravo { padding: 7px 14px; border-radius: 999px; background: var(--vert); color: #fff; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; box-shadow: 0 6px 18px rgba(31, 169, 113, 0.35); }
+.fete-bravo { padding: 7px 14px; border-radius: 999px; background: var(--vert); color: #fff; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; box-shadow: none; }
 /* Site vendu : toute la carte passe au vert clair, les textes restent lisibles. */
 .carte.vendu { background: linear-gradient(180deg, #e3f6ee 0%, #eaf8f2 100%); border-color: rgba(31, 169, 113, 0.22); }
 .carte.vendu .progres i { background: rgba(255, 255, 255, 0.75); }
 .carte.vendu .puce { background: rgba(255, 255, 255, 0.75); }
 .carte.vendu .puce.vert { background: #fff; }
-.carte.vendu .jalon { background: rgba(255, 255, 255, 0.6); }
-.carte.vendu .jalon:hover { background: rgba(255, 255, 255, 0.85); }
-.carte.vendu .jalons.avance .jalon.fait { background: #fff; }
-.carte.vendu .jalon-rond { box-shadow: inset 0 0 0 1px rgba(31, 169, 113, 0.25); }
 .carte.vendu .titre-saisie:hover, .carte.vendu .titre-saisie:focus { background: rgba(255, 255, 255, 0.7); }
-@media (max-width: 1000px) { .jalons { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 480px) { .jalons { grid-template-columns: minmax(0, 1fr); } }
 /* Carte des résultats sur la page Projets : quatre chiffres côte à côte, deux par ligne sur téléphone. */
-.stats-projets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 18px; margin-bottom: 18px; }
-.stat-projet { min-width: 0; }
+.stats-projets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.stat-projet { min-width: 0; background: var(--carte); border-radius: var(--rayon-m); padding: 16px 18px 15px; }
 .stat-projet .surtitre { margin-bottom: 8px; }
-.stat-projet .valeur { font-size: 30px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.05; overflow-wrap: anywhere; }
+.stat-projet .valeur { font-size: 30px; font-weight: 650; letter-spacing: -0.035em; line-height: 1.05; overflow-wrap: anywhere; }
 .stat-projet .detail { color: var(--doux); font-size: 13px; margin-top: 6px; }
 @media (max-width: 1000px) { .stats-projets { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .stat-projet .valeur { font-size: 26px; } }
@@ -667,13 +690,8 @@ select.champ { appearance: none; -webkit-appearance: none; min-height: 46px; pad
 .titre-projet .titre-saisie:focus { background: #f4f4f7; box-shadow: 0 0 0 2px var(--bleu-pale), inset 0 0 0 1px var(--bleu); }
 .titre-crayon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; color: var(--pale); }
 .titre-projet:hover .titre-crayon, .titre-projet:focus-within .titre-crayon { color: var(--encre); }
-.balle-ligne { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; margin-top: 16px; }
+.balle-ligne { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; margin-top: 18px; }
 .balle-ligne .etiquette { margin: 0; }
-.etape-projet { border-bottom: 1px solid var(--ligne); }
-.etape-projet:last-child { border-bottom: 0; }
-.etape-tete { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 48px; font-weight: 600; text-align: left; }
-.etape-tete small { color: var(--doux); font-weight: 500; font-size: 13px; font-variant-numeric: tabular-nums; }
-.etape-projet.finie .etape-tete span { color: var(--vert-texte); }
 .fil-action { color: var(--doux); font-size: 13.5px; padding: 7px 0; overflow-wrap: anywhere; }
 
 /* Notes */
@@ -831,3 +849,234 @@ input.champ[type="time"] { min-height: 46px; -webkit-appearance: none; appearanc
 /* En haut de la fiche d'un prospect : son projet. */
 .fiche-projet { display: grid; gap: 8px; margin-bottom: 12px; }
 .fiche-projet:empty { display: none; }
+
+/* ─── La page d'un projet ─────────────────────────────────────────────────
+   En haut : le nom, trois gros chiffres, la barre des étapes, la balle.
+   Puis « Maintenant » (la prochaine tâche), le parcours en pointillés, et la fiche du prospect tout en bas. */
+
+.projet-haut { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.page-projet .grille { margin-top: 18px; }
+.projet-tete { padding: 26px; }
+.projet-tete-haut { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px 24px; align-items: start; }
+.projet-tete-titre .sous { margin-top: 4px; }
+.chiffres { display: flex; gap: 10px; }
+.chiffre { min-width: 128px; padding: 14px 16px 13px; border-radius: 20px; background: #f4f4f7; display: flex; flex-direction: column; gap: 6px; }
+.chiffre b { font-size: 30px; font-weight: 650; letter-spacing: -0.035em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chiffre b small { font-size: 17px; font-weight: 500; color: var(--doux); letter-spacing: -0.01em; }
+.chiffre span { font-size: 12.5px; color: var(--doux); line-height: 1.25; }
+.chiffre.bleu { background: var(--bleu-pale); }
+.chiffre.vert { background: var(--vert-pale); }
+.chiffre.lilas { background: var(--lilas-pale); }
+.chiffre.jaune { background: var(--jaune-pale); }
+.chiffre.rouge { background: var(--rouge-pale); }
+.chiffre.rouge b { color: #b42630; }
+.chiffre.pointille { background: transparent; box-shadow: inset 0 0 0 1.5px #d9d9e0; }
+.chiffre.pointille b { color: var(--pale); }
+.carte.vendu .chiffre { background: rgba(255, 255, 255, 0.72); }
+
+/* La barre des étapes : un morceau par étape, à toucher pour y aller. */
+.parcours-barre { display: flex; gap: 6px; margin-top: 22px; }
+.pb { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 4px 0; text-align: left; }
+.pb i { display: block; height: 8px; border-radius: 4px; background: #ececf1; overflow: hidden; }
+.pb b { display: block; height: 100%; border-radius: 4px; background: var(--bleu); transition: width 0.4s; }
+.pb.fini b { background: var(--vert); }
+.pb span { display: flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--doux); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pb span svg { flex: none; color: var(--vert); }
+.pb.fini span { color: var(--vert-texte); }
+.pb.encours span { color: var(--encre); font-weight: 600; }
+.pb:hover span { color: var(--encre); }
+.carte.vendu .pb i { background: rgba(255, 255, 255, 0.75); }
+.pb-texte { display: none; margin: 10px 0 0; font-size: 14px; color: var(--doux); }
+.pb-texte b { color: var(--encre); font-weight: 600; }
+
+/* « Maintenant » : la carte du moment, à la couleur de celui qui s'en occupe. */
+.maintenant { padding: 24px; overflow: hidden; border: 0; }
+.maintenant.bleu { background: radial-gradient(130% 120% at 100% 0%, #d3e1ff 0%, #ecf2ff 40%, #fff 78%); }
+.maintenant.orange { background: radial-gradient(130% 120% at 100% 0%, #ffdcc4 0%, #fff2e8 40%, #fff 78%); }
+.maintenant.lilas { background: radial-gradient(130% 120% at 100% 0%, #e2dbff 0%, #f4f1ff 40%, #fff 78%); }
+.maintenant.vert { background: radial-gradient(130% 120% at 100% 0%, #cdf0df 0%, #ecf9f3 40%, #fff 78%); }
+.maintenant-haut { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.puce-haut { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.86); box-shadow: inset 0 0 0 1px var(--ligne); font-size: 12.5px; font-weight: 600; margin-bottom: 14px; }
+.maintenant-haut .puce-haut { margin-bottom: 0; }
+.puce-haut svg { color: var(--vert); }
+.maintenant-corps { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.maintenant-texte { min-width: 0; }
+.maintenant .surtitre { margin-bottom: 6px; }
+.maintenant-titre { display: block; text-align: left; font-size: clamp(22px, 2.4vw, 28px); font-weight: 650; letter-spacing: -0.025em; line-height: 1.15; overflow-wrap: anywhere; margin-bottom: 6px; }
+button.maintenant-titre:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.maintenant-qui { margin: 6px 0 0; color: var(--doux); font-size: 14px; }
+.maintenant .rangee { margin-top: 20px; }
+.maintenant-ensuite { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid rgba(16, 16, 28, 0.08); color: var(--doux); font-size: 14px; }
+.maintenant-ensuite span { color: var(--encre); font-weight: 600; margin-right: 6px; }
+.avatar.geant { width: 84px; height: 84px; font-size: 30px; box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.12); }
+.duo.geant > .avatar + .avatar { margin-left: -28px; box-shadow: 0 0 0 3px #fff; }
+
+/* Le parcours : les étapes reliées par un pointillé. Celle en cours est mise en avant. */
+.chemin { list-style: none; margin: 4px 0 0; padding: 0; }
+.etape-p { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; padding-bottom: 10px; }
+.etape-p::before { content: ""; position: absolute; left: 16px; top: 46px; bottom: -8px; border-left: 2px dashed #d3d5dd; }
+.etape-p.finie::before { border-left-color: rgba(31, 169, 113, 0.5); }
+.noeud { position: relative; z-index: 1; width: 34px; height: 34px; margin-top: 10px; border-radius: 50%; display: grid; place-items: center; background: #fff; box-shadow: inset 0 0 0 2px #dcdce3; font-size: 13px; font-weight: 650; color: var(--doux); font-variant-numeric: tabular-nums; }
+.etape-p.finie .noeud { background: var(--vert); color: #fff; box-shadow: none; }
+.etape-p.encours .noeud { background: var(--bleu); color: #fff; box-shadow: 0 0 0 5px var(--bleu-pale); }
+.etape-p.neuve .noeud { box-shadow: inset 0 0 0 2px var(--lilas); color: var(--lilas); }
+.etape-carte { min-width: 0; border-radius: 22px; background: #f6f6f8; padding: 2px 6px 2px 16px; transition: background 0.2s, box-shadow 0.2s; }
+.etape-p.encours .etape-carte { background: linear-gradient(160deg, #edf2ff 0%, #f6f3ff 100%); box-shadow: none; }
+.etape-p.neuve .etape-carte { background: #fff; box-shadow: inset 0 0 0 1.5px var(--lilas-pale); }
+.etape-ligne { display: flex; align-items: center; gap: 6px; }
+.etape-tete { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 54px; padding: 6px 0; text-align: left; }
+.etape-nom { font-size: 16px; font-weight: 650; letter-spacing: -0.01em; line-height: 1.25; overflow-wrap: anywhere; }
+.etape-p.finie .etape-nom { color: var(--doux); }
+.etape-infos { display: flex; align-items: center; gap: 8px; flex: none; }
+.etape-infos .puce { height: 26px; padding: 0 10px; font-size: 12.5px; gap: 4px; font-variant-numeric: tabular-nums; }
+.etape-infos .puce:not(.bleu):not(.vert):not(.lilas) { background: #fff; }
+.etape-p .mini-rond { width: 40px; height: 40px; flex: none; }
+.etape-taches { padding: 0 8px 6px 0; }
+.etape-taches .ligne { border-bottom-color: rgba(16, 16, 28, 0.06); }
+.etape-vide { padding: 4px 0 8px; }
+.ajout-etape { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: center; }
+.ajout-etape .noeud { margin-top: 0; color: var(--pale); box-shadow: inset 0 0 0 2px #dcdce3; background: #fff; }
+.ajout-etape .champ { background: transparent; padding: 12px 10px; font-weight: 500; }
+.ajout-etape .champ:focus { background: #f4f4f7; }
+.autres-taches { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--ligne); }
+.autres-taches .groupe-titre span { font-variant-numeric: tabular-nums; }
+
+/* Une tâche : le jour en pastille, jaune aujourd'hui, rouge en retard. */
+.tache-p { gap: 10px; }
+.jour-puce { flex: none; display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; background: #efeff3; color: var(--doux); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.jour-puce.auj { background: #fff1a8; color: #6f5400; }
+.jour-puce.retard { background: var(--rouge-pale); color: #b42630; }
+.etape-p.encours .jour-puce:not(.auj):not(.retard), .maintenant .jour-puce:not(.auj):not(.retard) { background: #fff; }
+
+/* Notes en post-it, rendez-vous en lilas, fil en bulles bleues (Martin) et orange (Nino). */
+.notes-projet { display: grid; gap: 8px; }
+.note-carte { display: block; width: 100%; text-align: left; padding: 13px 16px; border-radius: 18px; background: var(--jaune-pale); transition: transform 0.15s; }
+.note-carte:hover { transform: translateY(-1px); }
+.note-carte b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.note-carte span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--doux); font-size: 13.5px; margin-top: 2px; }
+.note-carte .epingle { display: inline-block; margin-right: 5px; color: var(--orange); vertical-align: -1px; }
+.rdv-projet { display: grid; gap: 8px; }
+.rdv-carte { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 12px 9px 9px; border-radius: 18px; background: var(--lilas-pale); text-align: left; }
+.rdv-date { flex: none; width: 48px; height: 48px; border-radius: 14px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; color: var(--doux); line-height: 1.1; }
+.rdv-date b { font-size: 18px; color: var(--encre); }
+.rdv-date.heure { width: 58px; }
+.rdv-date.heure b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.rdv-carte > span:nth-child(2) { flex: 1; min-width: 0; }
+.rdv-carte > span:nth-child(2) b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.rdv-carte small { display: block; color: var(--doux); font-size: 13px; }
+/* Les messages en bulles, bleues pour Martin, orange pour Nino : dans le fil d'un projet et sur Aujourd'hui. */
+:is(.fil-projet, .absence) .relais-texte { background: #f4f4f7; padding: 9px 13px; border-radius: 6px 18px 18px 18px; }
+:is(.fil-projet, .absence) .relais.Martin .relais-texte { background: var(--bleu-pale); }
+:is(.fil-projet, .absence) .relais.Nino .relais-texte { background: var(--orange-pale); }
+:is(.fil-projet, .absence) .relais .ligne-meta { margin: 4px 0 0 4px; }
+.projet-prospect { margin-top: 18px; }
+
+/* Choisir un parcours : quatre cartes, deux par ligne. */
+.choix-parcours { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.parcours-choix { display: flex; flex-direction: column; gap: 4px; min-height: 104px; padding: 14px 16px; border-radius: 18px; background: #f4f4f7; text-align: left; transition: background 0.15s, box-shadow 0.15s; }
+.parcours-choix:hover { background: #ececf1; }
+.parcours-choix b { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
+.parcours-choix span { font-size: 13px; color: var(--doux); line-height: 1.35; }
+.parcours-choix small { margin-top: auto; padding-top: 4px; font-size: 12px; color: var(--pale); }
+.parcours-choix.actif { background: #fff; box-shadow: inset 0 0 0 2px var(--encre); }
+.etape-place .rangee { margin-top: 0; min-height: 46px; }
+.rond[disabled] { opacity: 0.35; cursor: default; }
+.bouton.clair.texte-rouge { color: #c4303b; }
+
+@media (max-width: 1299px) {
+  .projet-tete-haut { grid-template-columns: minmax(0, 1fr); }
+  .chiffres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .chiffre { min-width: 0; }
+}
+@media (max-width: 700px) {
+  .pb { padding: 8px 0; }
+  .pb span { display: none; }
+  .pb-texte { display: block; }
+}
+@media (max-width: 560px) {
+  .projet-tete, .maintenant { padding: 20px; }
+  .chiffres { gap: 6px; }
+  .chiffre { padding: 12px 12px 11px; border-radius: 16px; }
+  .chiffre b { font-size: 23px; }
+  .chiffre b small { font-size: 14px; }
+  .chiffre span { font-size: 11.5px; }
+  .avatar.geant { width: 64px; height: 64px; }
+  .duo.geant > .avatar + .avatar { margin-left: -22px; }
+  .maintenant .rangee .bouton { flex: 1 1 auto; }
+  .etape-p { grid-template-columns: 28px minmax(0, 1fr); gap: 9px; }
+  .etape-p::before { left: 13px; }
+  .noeud { width: 28px; height: 28px; font-size: 12px; margin-top: 13px; }
+  .ajout-etape { grid-template-columns: 28px minmax(0, 1fr); gap: 9px; }
+  .etape-carte { padding-left: 12px; }
+  .etape-carte .poignee { left: -12px; width: 12px; }
+  .etape-tete { flex-wrap: wrap; gap: 4px 10px; }
+  .choix-parcours { grid-template-columns: minmax(0, 1fr); }
+  .parcours-choix { min-height: 0; }
+}
+.etape-p.resume .etape-tete { width: 100%; padding-right: 8px; }
+.etape-p.resume .etape-tete > span:first-child { flex: 1; min-width: 0; }
+.resume-noms { display: block; font-size: 13px; color: var(--pale); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.etape-p.resume .puce { flex: none; background: #fff; height: 28px; }
+.lien.replier { display: block; margin: -6px 0 6px 46px; }
+.avatar.vide.geant { background: rgba(255, 255, 255, 0.7); color: var(--pale); box-shadow: inset 0 0 0 2px #d6d6de; font-weight: 600; }
+.jour-dans { display: none; }
+@media (max-width: 560px) {
+  .tache-p > .jour-puce { display: none; }
+  .jour-dans { display: flex; margin-top: 4px; }
+}
+
+/* ─── Glisser une tâche ──────────────────────────────────────────────────── */
+/* À la souris, une poignée apparaît à gauche de la ligne. Au doigt, un appui long soulève la ligne. */
+
+.tache-p { position: relative; }
+.poignee {
+  position: absolute; left: -15px; top: 50%; width: 14px; height: 36px; margin-top: -18px;
+  display: grid; place-items: center; border-radius: 7px; color: #a3a3ad; cursor: grab; touch-action: none;
+  opacity: 0; transition: opacity 0.2s, color 0.2s, background-color 0.2s;
+}
+.poignee svg { width: 14px; height: 14px; }
+.tache-p:hover .poignee, .poignee:focus-visible { opacity: 1; }
+.poignee:hover { color: var(--encre); background: rgba(14, 14, 16, 0.06); }
+.poignee:focus-visible { outline: 2px solid var(--bleu); outline-offset: 1px; }
+@media (hover: none) {
+  .poignee { display: none; }
+  .glissable > .tache-p { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+}
+.en-glisse > .tache-p { transition: transform 0.25s var(--douceur); }
+.en-glisse > .tache-p.glisse {
+  z-index: 3; background: #fff; border-radius: 14px; border-bottom-color: transparent; cursor: grabbing;
+  box-shadow: 0 0 0 8px #fff, 0 0 0 9px rgba(16, 16, 28, 0.1);
+  transition: box-shadow 0.2s var(--douceur);
+}
+.en-glisse > .tache-p.glisse.pose { box-shadow: 0 0 0 8px #fff, 0 0 0 9px rgba(16, 16, 28, 0); transition: transform 0.22s var(--douceur), box-shadow 0.22s var(--douceur); }
+.glisse .poignee { opacity: 1; color: var(--encre); cursor: grabbing; }
+.glisse-en-cours, .glisse-en-cours * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
+
+/* ─── Survol : chaque bouton s'inverse, en douceur ───────────────────────── */
+/* Les boutons noirs passent en blanc avec un contour noir (voir .bouton). Les blancs et les ronds passent en noir. */
+
+.rond, .retirer, .envoyer, .plus-flottant, button.puce, a.puce, .suggestions button, .etape-p.resume .etape-tete .puce, .case, .chercher, .retour, .pb i, .rdv-carte, .evt {
+  transition: background-color 0.3s var(--douceur), color 0.3s var(--douceur), box-shadow 0.3s var(--douceur), transform 0.15s ease, opacity 0.2s;
+}
+@media (hover: hover) {
+  .rond:not([disabled]):hover, .message .retirer:hover, .suggestions button:hover, button.puce:hover, a.puce:hover, .etape-p.resume .etape-tete:hover .puce {
+    background-color: var(--encre); color: #fff; box-shadow: inset 0 0 0 1px var(--encre);
+  }
+  .bouton.clair:hover { background-color: var(--encre); color: #fff; box-shadow: inset 0 0 0 1.5px var(--encre); }
+  .bouton.clair.texte-rouge:hover { background-color: #c4303b; color: #fff; box-shadow: inset 0 0 0 1.5px #c4303b; }
+  .mini-rond.actif:hover, .plus-flottant:hover { background-color: #fff; color: var(--encre); box-shadow: inset 0 0 0 1.5px var(--encre); }
+  .envoyer:not(:disabled):hover { background-color: var(--encre); }
+  /* Les liens, les cases, les cartes : un signe plus discret. */
+  .lien-supprimer:hover, .maintenant-titre:hover { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+  .retour:hover, .groupe-titre.repli:hover, .nav button:not(.actif):hover { color: var(--encre); }
+  .case:hover { box-shadow: inset 0 0 0 2px #a9a9b5; }
+  .chercher:hover { background-color: #ebebf0; }
+  .pb:hover span { color: var(--encre); }
+  .pb:hover i { background-color: #e2e2e8; }
+  .etape-p:not(.encours) .etape-carte:has(> .etape-tete:hover) { background: #efeff3; }
+  .rdv-carte:hover { background-color: #e6e1ff; }
+  .evt:hover { filter: brightness(0.97); }
+}
+/* Carte d'un projet : l'étape au-dessus de la prochaine tâche, comme sur sa page. */
+.projet-suite .projet-etape { display: block; margin-bottom: 2px; color: var(--doux); }
+.projet-suite .projet-etape b { color: var(--encre); }

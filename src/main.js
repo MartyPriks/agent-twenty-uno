@@ -3,6 +3,8 @@
 import { actionsEspace } from "./actions-espace.js"
 import * as api from "./api.js"
 import { brancher, enAttente, rejouer, nombreEnvois } from "./espace.js"
+import { brancherCurseur } from "./curseur.js"
+import { brancherGlisser } from "./glisser.js"
 import { depenseDuJour, etatAgent, energie, PHRASES_CLIC, phraseAgent, prochaineTournee } from "./calculs.js"
 import { maintenantParis } from "./outils.js"
 import { barre, etatEnvoi, lateral, nav, vueAgenda, vueAujourdhui, vueFeuille, vueNotes, vueProjet, vueProjets } from "./vues-espace.js"
@@ -27,6 +29,7 @@ const s = {
   agendaVue: "semaine",
   semaine: 0,
   ouverts: {}, // ce qui est déplié
+  etapesVides: {}, // par projet : les étapes ajoutées qui attendent leur première tâche
   journalOuvert: null,
   agent: { etat: "eveille", libelle: "" },
   phrase: "",
@@ -551,6 +554,7 @@ const actions = {
 
 const espaceTravail = actionsEspace({ s, rendre, rendreFiche, toast, aller, mascotte: () => mascotte })
 Object.assign(actions, espaceTravail.actions)
+brancherGlisser({ ranger: espaceTravail.ranger, deplacer: (id, sens) => actions["t-deplacer"]({ dataset: { id, valeur: sens } }) })
 brancher({ donnees: () => s.donnees, moi: () => s.moi, etat: rendreDoux, toast, conflit: espaceTravail.conflit })
 
 document.addEventListener("click", (e) => {
@@ -559,6 +563,8 @@ document.addEventListener("click", (e) => {
   const action = actions[el.dataset.action]
   if (action) action(el, e)
 })
+// Après les actions : la pilule des sélecteurs glisse vers le nouveau choix.
+brancherCurseur()
 
 // Notes et montant : enregistrés quand on quitte le champ.
 document.addEventListener(

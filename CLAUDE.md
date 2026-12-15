@@ -56,6 +56,8 @@ Ce que le script sait enregistrer (`app_ecrire`) :
 | `fil` | genre, projet, texte |
 | `fiches` | projet, activite, site, instagram, siteActuel, pourquoi, aSavoir, offre, angle, accroche, message, relance (une par projet, pour un prospect trouvé sans l'agent) |
 
+- Les étapes d'un projet n'ont pas de table : chaque tâche porte le nom de son étape (`taches.etape`, texte libre) et sa place (`taches.ordre`, un nombre). Renommer, ajouter ou retirer une étape ne change que les tâches. Les parcours tout prêts sont dans `src/parcours.js`.
+- `projets.etape` ne sert plus qu'aux anciens projets : le nombre de jalons cochés à la main avant les parcours (0 à 6). Le niveau de vente se calcule avec les tâches cochées, et ne descend jamais sous cet ancien nombre.
 - Tout est enregistré en texte, 45 000 caractères au plus par champ. Supprimer = remplir `supprimeLe` : la ligne reste dans le tableau.
 - Les autres actions (`app_lire`, `app_vu`, `app_noter`, `app_fait`, `app_rappel…`, `app_consigne…`, `app_credits`) sont imitées dans `src/demo.js`.
 - L'idée a besoin d'un nouveau champ, d'une nouvelle table ou d'une nouvelle action ? Cherche d'abord si un champ existant suffit. Sinon, prépare-la en démo, **ne la publie pas**, et écris un court message à envoyer à Martin : ce que fait la nouveauté, la table, le champ, un exemple de valeur. Son Claude met le script à jour, et on publie ensuite.
@@ -64,6 +66,8 @@ Ce que le script sait enregistrer (`app_ecrire`) :
 ## Le style
 
 - Sobre et net : cartes blanches sur gris très clair, boutons noirs en pilule, grands arrondis. Jamais de beige ni de crème.
+- Pas d'ombre portée : des aplats, et un fin contour quand il faut détacher quelque chose.
+- Au survol, chaque bouton s'inverse en douceur : les noirs passent en blanc avec un contour noir, les blancs et les ronds passent en noir.
 - Utilise les couleurs et arrondis déjà définis en haut de `style.css` (`var(--encre)`, `var(--bleu)`, `var(--rayon)`…).
 - Bleu = Martin, orange = Nino. Textes courts, en français, avec « tu ».
 - Téléphone d'abord : zones à toucher d'au moins 40 px, rien qui dépasse en largeur. Menu à gauche à partir de 1000 px, onglets en bas en dessous.
@@ -77,6 +81,9 @@ JavaScript simple, sans framework : three.js pour la mascotte, esbuild pour asse
 | `src/main.js` | démarrage, affichage, clics |
 | `src/vues-espace.js`, `src/actions-espace.js` | Aujourd'hui, Projets, Notes, Agenda : écrans et actions |
 | `src/espace.js` | données partagées, envoi au tableau, attente sans réseau |
+| `src/parcours.js` | les parcours tout prêts d'un projet : étapes et tâches |
+| `src/glisser.js` | glisser une tâche pour la ranger : poignée à la souris, appui long au doigt |
+| `src/curseur.js` | la pilule noire des sélecteurs et des onglets, qui glisse d'un choix à l'autre |
 | `src/editeur.js` | éditeur de notes |
 | `src/vues.js`, `src/calculs.js` | Prospects, Agent, Rappels |
 | `src/api.js`, `src/demo.js` | connexion au tableau, données de démo |

@@ -8,6 +8,7 @@ import { dateAvecAnnee, dateCourte, dateLongue, dollars, esc, escLiens, euros, i
 
 export const svg = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ${extra || 'stroke-width="1.9"'} stroke-linecap="round" stroke-linejoin="round">${d}</svg>`
 export const I = {
+  poignee: svg([6, 12, 18].map((y) => `<circle cx="9" cy="${y}" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="${y}" r="1.6" fill="currentColor" stroke="none"/>`).join("")),
   jour: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
   prospects: svg('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'),
   suivi: svg('<rect x="3" y="4" width="5" height="16" rx="2"/><rect x="10" y="4" width="5" height="11" rx="2"/><rect x="17" y="4" width="4" height="7" rx="2"/>'),
@@ -18,6 +19,7 @@ export const I = {
   coche: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3"'),
   fleche: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
   haut: svg('<path d="M12 19V5M6 11l6-6 6 6"/>', 'stroke-width="2.4"'),
+  bas: svg('<path d="M12 5v14M6 13l6 6 6-6"/>', 'stroke-width="2.4"'),
   projets: svg('<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>'),
   notes: svg('<path d="M6 3.5h8.5L19 8v11a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1-1.5z"/><path d="M14 3.5V8.5h5M8.5 13h7M8.5 16.5h4.5"/>'),
   agenda: svg('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4"/>'),
@@ -32,10 +34,13 @@ export const I = {
 
 // ─── Morceaux communs ────────────────────────────────────────────────────────
 
+// Les Memoji de Martin et Nino, sur leur couleur (bleu pour Martin, orange pour Nino).
+const PHOTOS = { Martin: "icones/avatar-martin.png", Nino: "icones/avatar-nino.png" }
 export const avatar = (qui, taille = "") => {
   if (!qui) return `<span class="avatar vide ${taille}">?</span>`
-  const lettre = qui === "Les deux" ? "M+N" : qui[0]
-  return `<span class="avatar ${qui === "Les deux" ? "deux" : esc(qui)} ${taille}" title="${esc(qui)}" ${qui === "Les deux" ? 'style="font-size:9px"' : ""}>${lettre}</span>`
+  if (qui === "Les deux") return `<span class="duo ${taille}" title="Les deux">${avatar("Martin", taille)}${avatar("Nino", taille)}</span>`
+  const photo = PHOTOS[qui]
+  return `<span class="avatar ${esc(qui)} ${photo ? "photo" : ""} ${taille}" title="${esc(qui)}">${photo ? `<img src="${photo}" alt="" decoding="async">` : esc(qui[0])}</span>`
 }
 export const classeNote = (n) => (n >= 80 ? "n-haut" : n >= 65 ? "n-moyen" : "n-bas")
 const AVIS = [["Top", "🔥"], ["Bon", "👍"], ["Bof", "😐"], ["Pas pour nous", "🙅"]]
@@ -266,7 +271,7 @@ export function vueProspects(s) {
   const c = compteAvis(tous)
   return `<h2 class="section">Les <b>prospects</b></h2>
     <div class="filtres">
-      <div class="segment">${FILTRES.map(([id, nom, f]) => `<button data-action="filtre" data-valeur="${id}" class="${s.filtre === id ? "actif" : ""}">${nom} <span style="color:var(--pale)">${tous.filter((p) => f(p, s)).length}</span></button>`).join("")}</div>
+      <div class="segment">${FILTRES.map(([id, nom, f]) => `<button data-action="filtre" data-valeur="${id}" class="${s.filtre === id ? "actif" : ""}">${nom} <span class="nombre">${tous.filter((p) => f(p, s)).length}</span></button>`).join("")}</div>
       <span class="sous">${c.Top} 🔥 · ${c.Bon} 👍 · ${c.Bof} 😐 · ${c["Pas pour nous"]} 🙅 — chaque avis aide l'agent</span>
     </div>
     ${filtre[0] === "suivi" ? suivi(s) : liste.length ? `<div class="cartes">${liste.map((p) => carteProspect(p, s)).join("")}</div>` : `<div class="carte"><p class="vide">${s.filtre === "a-noter" ? "Tout est noté. Bravo ! 🎉" : "Aucun prospect ici pour l'instant."}</p></div>`}`

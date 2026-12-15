@@ -112,7 +112,7 @@ export const projetDepuisProspect = (p) => ({
   client: p.dirigeant.slice(0, 120),
   montant: String(Math.round(valeurProspect(p)) || ""),
   contact: [p.dirigeant, p.telephone, p.email].filter(Boolean).join(" · ").slice(0, 300),
-  modele: /boutique|e-commerce|vente en ligne/i.test(p.offre) ? "boutique" : "vitrine",
+  modele: /boutique|e-commerce|vente en ligne/i.test(p.offre) ? "boutique" : "maquette",
 })
 
 export function chiffresSuivi(prospects, aujourdhui) {

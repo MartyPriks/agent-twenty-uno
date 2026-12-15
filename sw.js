@@ -1,6 +1,6 @@
 // Garde l'app sous la main hors connexion (les données, elles, viennent toujours du tableau).
-const CACHE = "agent-v7"
-const FICHIERS = ["./", "index.html", "style.css", "build/main.js", "manifest.webmanifest", "icones/icone-192.png", "icones/avatar-martin.png", "icones/avatar-nino.png", "polices/urbanist.woff2"]
+const CACHE = "agent-v8"
+const FICHIERS = ["./", "index.html", "style.css", "build/main.js", "manifest.webmanifest", "icones/icone-21-192.png", "icones/avatar-martin.png", "icones/avatar-nino.png", "polices/urbanist.woff2"]
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FICHIERS.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()))

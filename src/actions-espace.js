@@ -5,7 +5,7 @@ import { pluieDeBillets } from "./billets.js"
 import { projetDepuisProspect } from "./calculs.js"
 import { Editeur } from "./editeur.js"
 import * as E from "./espace.js"
-import { dateCourte, esc, euros } from "./outils.js"
+import { dateCourte, ecartJours, esc, euros, plusJours } from "./outils.js"
 import { ajoutCompris, ajoutLu, brouillonRelais, listeNotes, resultats } from "./vues-espace.js"
 
 const $ = (sel) => document.querySelector(sel)
@@ -128,6 +128,7 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller }) {
     if (table === "taches" && col === "titre" && !valeur.trim()) return rendre()
     if (table === "agenda" && col === "date" && !valeur) return rendre()
     if (table === "taches" && col === "qui" && valeur === lui) trace = `a confié « ${o.titre} » à ${lui}`
+    if (table === "taches" && col === "echeance" && (o.qui === lui || o.qui === "Les deux")) trace = valeur ? `a déplacé « ${o.titre} » au ${dateCourte(valeur)}` : `a retiré la date de « ${o.titre} »`
     if (table === "taches" && col === "projet") v.etape = ""
     if (table === "taches" && col === "etape") {
       v.ordre = valeur ? E.rangApres(etapesDe(o.projet), valeur) : ""
@@ -397,11 +398,62 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller }) {
     },
     "agenda-vue"(el) {
       s.agendaVue = el.dataset.valeur
+      if (s.agendaVue !== "rappels") localStorage.setItem("agent-agenda-vue", s.agendaVue)
       rendre()
     },
-    semaine(el) {
-      s.semaine = el.dataset.valeur === "0" ? 0 : s.semaine + Number(el.dataset.valeur)
+    /** Avant, après (un jour, une semaine ou un mois selon la vue), ou retour à aujourd'hui. */
+    "agenda-nav"(el) {
+      const n = Number(el.dataset.valeur)
+      const d = s.agendaJour || s.aujourdhui
+      if (!n) s.agendaJour = ""
+      else if (s.agendaVue === "jour") s.agendaJour = plusJours(d, n)
+      else if (s.agendaVue === "mois") {
+        const [a, m] = d.split("-").map(Number)
+        s.agendaJour = new Date(Date.UTC(a, m - 1 + n, 1)).toISOString().slice(0, 10)
+      } else s.agendaJour = plusJours(d, 7 * n)
       rendre()
+    },
+    "agenda-jour"(el) {
+      s.agendaJour = el.dataset.date === s.aujourdhui ? "" : el.dataset.date
+      s.agendaVue = "jour"
+      localStorage.setItem("agent-agenda-vue", "jour")
+      rendre()
+      window.scrollTo({ top: 0 })
+    },
+    "agenda-qui"(el) {
+      s.agendaQui = el.dataset.valeur
+      localStorage.setItem("agent-agenda-qui", s.agendaQui)
+      rendre()
+    },
+    "agenda-projet"(el) {
+      s.agendaProjet = el.dataset.valeur
+      rendre()
+    },
+    planifier(el) {
+      ouvrir({ genre: "planifier", id: el.dataset.id })
+    },
+    /** Donner une tâche à l'un, à l'autre ou aux deux. L'autre le voit dans « Pendant ton absence ». */
+    confier(el) {
+      const t = trouver("taches", el.dataset.id)
+      const qui = el.dataset.valeur
+      if (!t || (t.qui || "") === qui) return
+      regler("taches", t.id, "qui", qui)
+      const lui = E.autre(s.moi)
+      toast(qui === lui ? `Confiée à ${lui}. ${lui} la verra en ouvrant l'app.` : qui === s.moi ? "C'est pour toi." : qui === "Les deux" ? "Pour vous deux." : "Elle n'est plus à personne.")
+    },
+    /** Poser une tâche sur un jour, ou lui retirer sa date (elle attend alors dans « À planifier »). */
+    "t-quand"(el) {
+      const t = trouver("taches", el.dataset.id)
+      const d = el.dataset.valeur || ""
+      if (!t || (t.echeance || "") === d) return
+      regler("taches", t.id, "echeance", d)
+      const n = d && ecartJours(s.aujourdhui, d)
+      toast(!d ? "Plus de date : elle attend dans « À planifier »." : n === 0 ? "Prévue aujourd'hui." : n === 1 ? "Prévue demain." : `Prévue le ${dateCourte(d)}`)
+    },
+    /** Vous êtes là tous les deux : un rendez-vous « Point » tout prêt, à ajuster. */
+    "caler-point"(el) {
+      const debut = { m: "10:00", a: "14:00", s: "18:30" }[el.dataset.valeur] || ""
+      ouvrir({ genre: "ajout", type: "rdv", texte: "Point à deux", qui: "Les deux", date: el.dataset.date, debut, fin: "", lieu: "", projet: "", modele: "maquette", source: "agent" }, "#ajout-texte")
     },
     dispo(el) {
       const { date, valeur } = el.dataset
@@ -410,9 +462,9 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller }) {
       rendre()
     },
     "dispo-copier"() {
-      const avant = E.joursDeSemaine(s.aujourdhui, s.semaine - 1)
-      E.joursDeSemaine(s.aujourdhui, s.semaine).forEach((d, i) => {
-        const x = E.dispoDe(espace(), s.moi, avant[i])
+      const jours = E.joursDeSemaine(s.agendaJour || s.aujourdhui, 0)
+      jours.forEach((d) => {
+        const x = E.dispoDe(espace(), s.moi, plusJours(d, -7))
         if (x) E.ecrireDispo(s.moi, d, x)
       })
       rendre()
@@ -591,6 +643,55 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller }) {
     }
     if (e.target.id === "champ-recherche" && e.key === "Enter") $("#resultats .resultat")?.click()
   })
+  // Agenda, à la souris : glisser une tâche sur un autre jour, dans « À planifier », ou dans la colonne de l'autre.
+  let glissee = ""
+  const depot = (e) => e.target.closest?.("[data-depot-date], [data-depot-qui]")
+  const finGlisse = () => {
+    glissee = ""
+    document.body.classList.remove("glisse-agenda")
+    document.querySelectorAll(".en-vol, .survol").forEach((x) => x.classList.remove("en-vol", "survol"))
+  }
+  document.addEventListener("dragstart", (e) => {
+    const el = e.target.closest?.("[data-glisse]")
+    if (!el) return
+    glissee = el.dataset.glisse
+    e.dataTransfer.effectAllowed = "move"
+    e.dataTransfer.setData("text/plain", glissee)
+    el.classList.add("en-vol")
+    document.body.classList.add("glisse-agenda")
+  })
+  document.addEventListener("dragover", (e) => {
+    const c = glissee && depot(e)
+    if (!c) return
+    e.preventDefault()
+    e.dataTransfer.dropEffect = "move"
+    if (!c.classList.contains("survol")) {
+      document.querySelectorAll(".survol").forEach((x) => x.classList.remove("survol"))
+      c.classList.add("survol")
+    }
+  })
+  document.addEventListener("dragleave", (e) => {
+    const c = depot(e)
+    if (c && !c.contains(e.relatedTarget)) c.classList.remove("survol")
+  })
+  document.addEventListener("drop", (e) => {
+    const c = glissee && depot(e)
+    if (!c) return
+    e.preventDefault()
+    const id = glissee
+    finGlisse()
+    if (c.dataset.depotQui !== undefined) actions.confier({ dataset: { id, valeur: c.dataset.depotQui } })
+    else actions["t-quand"]({ dataset: { id, valeur: c.dataset.depotDate } })
+  })
+  document.addEventListener("dragend", finGlisse)
+  // Agenda, au clavier : J, S, M pour la vue ; les flèches gauche et droite pour avancer ou reculer.
+  document.addEventListener("keydown", (e) => {
+    if (s.vue !== "agenda" || s.feuille || e.metaKey || e.ctrlKey || e.altKey || e.target.matches?.("input, textarea, select, [contenteditable=true]")) return
+    const vue = { j: "jour", s: "semaine", m: "mois" }[e.key.toLowerCase()]
+    if (vue) actions["agenda-vue"]({ dataset: { valeur: vue } })
+    else if (e.key === "ArrowLeft" || e.key === "ArrowRight") actions["agenda-nav"]({ dataset: { valeur: e.key === "ArrowLeft" ? "-1" : "1" } })
+  })
+
   const toutEnregistrer = () => (enregistrerNote(), enregistrerFiche())
   addEventListener("pagehide", toutEnregistrer)
   document.addEventListener("visibilitychange", () => document.hidden && toutEnregistrer())

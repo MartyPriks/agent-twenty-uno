@@ -115,6 +115,8 @@ const espace = {
     // Galet Doux : vendu, on est en train de livrer.
     ...parcours(G, "maquette", 14, ["Martin", "Nino"], { "Maquettes des autres pages": { qui: "Martin", echeance: jour(0) }, "Construire les pages": { qui: "Nino", echeance: jour(4) }, "Tester sur téléphone, tablette et ordinateur, formulaire compris": { qui: "Les deux" } }),
     T(G, "Livrer", "Shooting des pièces dans l'atelier", { qui: "Nino", echeance: jour(2) }),
+    // Confiée par Nino hier : l'agenda la marque « Nouveau » pour Martin.
+    O("tdemonouv01", { projet: G, etape: "", titre: "Préparer les visuels de la page d'accueil", ordre: "", qui: "Martin", echeance: jour(3), faitLe: "", faitPar: "" }, -1, "Nino"),
     T(B, "Cadrage", "Appel de cadrage : objectif du site, pages, exemples qu'il aime", fait(-7, "Martin")), T(B, "Cadrage", "Envoyer le devis", fait(-6, "Martin")), T(B, "Cadrage", "Devis signé et acompte encaissé"), T(B, "Contenus", "Récupérer la carte et les photos"), T(B, "Design", "Maquette de l'accueil, ordinateur et téléphone"),
     // Marmotte Nomade : la maquette est prête, il reste à écrire au prospect.
     ...parcours(M, "boutique", 5, ["Nino"], { "Relire le message prêt et l'adapter": { qui: "Martin", echeance: jour(0) }, "Envoyer l'e-mail avec le lien de la maquette": { qui: "Martin", echeance: jour(1) } }),
@@ -129,6 +131,7 @@ const espace = {
   agenda: [
     O("ademoappel1", { genre: "rdv", date: jour(0), debut: "16:00", fin: "16:30", titre: "Point maquette avec Inès", qui: "Les deux", projet: G, lieu: "Visio" }),
     O("ademoappel2", { genre: "rdv", date: jour(2), debut: "14:30", fin: "15:30", titre: "RDV Cave des Trois Lunes", qui: "Martin", projet: "", lieu: "Vieille ville, Annecy" }, -1, "Martin"),
+    O("ademoappel3", { genre: "rdv", date: jour(1), debut: "10:00", fin: "11:00", titre: "Visio avec Salomé", qui: "Nino", projet: M, lieu: "Visio" }, -1, "Nino"),
     ...[-7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4].flatMap((j) => [["Martin", ["ma", "", "mas", "a", "ma"][Math.abs(j) % 5]], ["Nino", ["as", "ma", "s", "ma", ""][Math.abs(j) % 5]]].filter(([, t]) => t).map(([qui, titre]) => O(`ad${qui[0].toLowerCase()}${jour(j).replace(/-/g, "")}`, { genre: "dispo", date: jour(j), qui, titre, debut: "", fin: "", projet: "", lieu: "" }))),
   ],
   fil: [

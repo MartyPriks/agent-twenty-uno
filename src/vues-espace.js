@@ -1,10 +1,10 @@
 // Les écrans de l'espace de travail : navigation, Aujourd'hui, Projets, Notes, Agenda, ajout rapide, recherche.
 
-import { aNoter, chiffresSuivi, energie, quandRappel, rappelsDus, relanceDue, valeurProspect } from "./calculs.js"
+import { aNoter, chiffresSuivi, energie, quandRappel, rappelsDus, valeurProspect } from "./calculs.js"
 import { casesDe, BOUTONS, extrait } from "./editeur.js"
 import * as E from "./espace.js"
 import { dateAvecAnnee, dateCourte, dateLongue, ecartJours, esc, escLiens, euros, ilYa, jourParis, pluriel, plusJours } from "./outils.js"
-import { avatar, carteCoupDeCoeur, carteEnergie, carteInstaller, carteTodo, classeNote, I, infosProspect, liensProspect, messagesProspect, puceStatut, salut, vueRappels } from "./vues.js"
+import { avatar, carteCoupDeCoeur, carteEnergie, carteInstaller, carteTodo, classeNote, I, infosProspect, liensProspect, messagesProspect, puceStatut, salut } from "./vues.js"
 
 const PERSONNES = ["Martin", "Nino", "Les deux"]
 const icone = (svg, n = 18) => svg.replace("<svg", `<svg width="${n}" height="${n}"`)
@@ -114,7 +114,7 @@ export function teinte(nom = "", k = 0) {
   return t ? { c: t[1], i: t[2] } : { c: ORDRE_TEINTES[k % ORDRE_TEINTES.length], i: "drapeau" }
 }
 /** La teinte d'un projet : celle de son étape en cours (menthe quand tout est fait, pierre sans tâche). */
-function teinteProjet(a) {
+export function teinteProjet(a) {
   if (!a.total) return { c: "pierre", i: "liste" }
   if (!a.encours) return { c: "vert", i: "fait" }
   return teinte(a.encours.nom, a.etapes.indexOf(a.encours))
@@ -540,46 +540,6 @@ export function vueNotes(s) {
   </div>`
 }
 
-// ─── Agenda ──────────────────────────────────────────────────────────────────
-
-function evenements(s, date) {
-  const { espace, prospects, rappels } = s.donnees
-  const e = (classe, quand, titre, attributs) => `<button class="evt ${classe}" ${attributs}>${quand ? `<b>${quand}</b> ` : ""}${esc(titre)}</button>`
-  return [
-    ...espace.agenda.filter((a) => a.genre === "rdv" && a.date === date).sort((a, b) => (a.debut < b.debut ? -1 : 1)).map((a) => e(`rdv ${a.qui === "Martin" || a.qui === "Nino" ? a.qui : "deux"}`, esc(a.debut), a.titre, `data-action="ouvrir" data-genre="rdv" data-id="${esc(a.id)}"`)),
-    ...E.projetsActifs(espace).filter((p) => p.echeance === date).map((p) => e("livraison", "Livraison", p.nom, `data-action="projet" data-id="${esc(p.id)}"`)),
-    ...E.tachesVisibles(espace).filter((t) => t.echeance === date && !t.faitLe).map((t) => e("tache-evt", t.qui ? esc(t.qui === "Les deux" ? "M+N" : t.qui[0]) : "", t.titre, `data-action="ouvrir" data-genre="tache" data-id="${esc(t.id)}"`)),
-    ...rappels.filter((r) => r.echeance === date && !r.faitLe).map((r) => e("rappel-evt", "Rappel", r.titre, 'data-action="vue" data-valeur="rappels"')),
-    ...prospects.filter((p) => p.relanceLe === date && relanceDue(p, date)).map((p) => e("relance-evt", "Relancer", p.nom, `data-action="fiche" data-id="${esc(p.id)}"`)),
-  ].join("")
-}
-
-export function vueAgenda(s) {
-  const { espace } = s.donnees
-  const onglets = `<div class="segment">${[["semaine", "Semaine"], ["rappels", "Rappels"]].map(([v, n]) => `<button data-action="agenda-vue" data-valeur="${v}" class="${s.agendaVue === v ? "actif" : ""}">${n}</button>`).join("")}</div>`
-  if (s.agendaVue === "rappels" || !espace) return `${espace ? `<div class="tete"><span></span>${onglets}</div>` : ""}${vueRappels(s)}`
-  const jours = E.joursDeSemaine(s.aujourdhui, s.semaine)
-  const vide = jours.every((d) => !E.dispoDe(espace, s.moi, d))
-  const avant = E.joursDeSemaine(s.aujourdhui, s.semaine - 1).some((d) => E.dispoDe(espace, s.moi, d))
-  const dispo = (qui, d) => {
-    const x = E.dispoDe(espace, qui, d)
-    return `<div class="dispo" data-qui="${qui}">${avatar(qui, "petit")}${E.MOMENTS.map(([m, nom]) => `<button ${qui === s.moi ? `data-action="dispo" data-date="${d}" data-valeur="${m}"` : "disabled"} class="${x.includes(m) ? `oui ${qui}` : ""}" title="${qui} : ${nom.toLowerCase()}" aria-label="${qui}, ${esc(dateLongue(d))}, ${nom.toLowerCase()}" aria-pressed="${x.includes(m)}"><span class="court">${{ m: "Mat", a: "Apr", s: "Soir" }[m]}</span><span class="long">${nom}</span></button>`).join("")}</div>`
-  }
-  return `<div class="tete"><div><h2 class="section">L'<b>agenda</b></h2></div>${onglets}</div>
-    <div class="tete semaine-tete"><div class="rangee"><button class="rond mini-rond" data-action="semaine" data-valeur="-1" aria-label="Semaine précédente">${I.retour}</button><button class="rond mini-rond" data-action="semaine" data-valeur="1" aria-label="Semaine suivante">${I.fleche}</button><b>${s.semaine === 0 ? "Cette semaine" : s.semaine === 1 ? "Semaine prochaine" : `Semaine du ${esc(dateAvecAnnee(jours[0], s.aujourdhui))}`}</b>${s.semaine ? '<button class="lien" data-action="semaine" data-valeur="0">Revenir à aujourd\'hui</button>' : ""}</div>
-      ${vide && avant ? '<button class="bouton petit clair" data-action="dispo-copier">Reprendre mes horaires de la semaine d\'avant</button>' : ""}</div>
-    <div class="semaine">${jours.map((d) => {
-      const commun = E.ensemble(espace, d).map(([, n]) => n.toLowerCase())
-      return `<div class="jour-agenda ${d === s.aujourdhui ? "auj" : ""} ${d < s.aujourdhui ? "passe" : ""}">
-        <div class="jour-tete"><span>${esc(dateLongue(d).split(" ")[0])}</span><span class="abrege">${esc(dateLongue(d).slice(0, 3))}</span><b>${Number(d.slice(8))}</b><button data-action="ajouter" data-valeur="rdv" data-date="${d}" aria-label="Ajouter un rendez-vous le ${esc(dateLongue(d))}">${icone(I.plus, 15)}</button></div>
-        ${dispo(s.moi, d)}${dispo(E.autre(s.moi), d)}
-        ${commun.length ? `<div class="a-deux">À deux : ${commun.join(", ")}</div>` : ""}
-        ${evenements(s, d)}
-      </div>`
-    }).join("")}</div>
-    <p class="sous" style="margin-top:14px">Touche matin, aprem ou soir sur ta ligne pour dire quand tu bosses. Les moments où vous êtes là tous les deux s'affichent tout seuls.</p>`
-}
-
 // ─── Les feuilles : ajouter, modifier, passer le relais, chercher ────────────
 
 const teteFeuille = (titre) => `<div class="poignee"></div><div class="feuille-haut"><h3>${titre}</h3><button class="rond fermer" data-action="fermer" aria-label="Fermer">${I.fermer}</button></div>`
@@ -645,6 +605,23 @@ function feuilleTache(s, t) {
     <div class="rangee"><button class="bouton petit" data-action="fermer">OK</button><button class="lien-supprimer" data-action="supprimer" data-table="taches" data-id="${esc(t.id)}">Supprimer</button></div></div>`
 }
 
+/** Depuis l'agenda : à qui est la tâche, et quel jour. Un appui suffit, au doigt comme à la souris. */
+function feuillePlanifier(s, t) {
+  const lui = E.autre(s.moi)
+  const p = t.projet && s.donnees.espace.projets.find((x) => x.id === t.projet)
+  const jours = Array.from({ length: 7 }, (_, n) => plusJours(s.aujourdhui, n))
+  const court = (d, n) => (n === 0 ? "Aujourd'hui" : n === 1 ? "Demain" : dateCourte(d).split(" ").slice(0, 2).join(" "))
+  const bouton = (d, nom) => `<button type="button" data-action="t-quand" data-id="${esc(t.id)}" data-valeur="${d}" class="${(t.echeance || "") === d ? "actif" : ""}" aria-pressed="${(t.echeance || "") === d}">${nom}</button>`
+  return `${teteFeuille("Qui et quand")}<div class="bloc">
+    <p class="planifier-titre"><b>${esc(t.titre)}</b><small>${[p?.nom, t.etape, t.echeance ? `prévue ${dateCourte(t.echeance)}` : "pas encore de jour"].filter(Boolean).map(esc).join(" · ")}</small></p>
+    <span class="etiquette">Qui s'en occupe</span>
+    <div class="choix-qui">${[s.moi, lui, "Les deux"].map((q) => `<button type="button" data-action="confier" data-id="${esc(t.id)}" data-valeur="${q}" class="${t.qui === q ? "actif" : ""}" aria-pressed="${t.qui === q}">${avatar(q, "moyen")}<span>${q === s.moi ? "Moi" : esc(q)}</span></button>`).join("")}</div>
+    <span class="etiquette">Quel jour</span>
+    <div class="jours-choix">${jours.map((d, n) => bouton(d, court(d, n))).join("")}${bouton("", "Sans date")}</div>
+    <label class="etiquette" for="taches-echeance">Ou une autre date</label><input class="champ" type="date" ${auto("taches", t, "echeance")} value="${esc(t.echeance)}">
+    <div class="rangee"><button class="bouton petit" data-action="fermer">OK</button><button class="bouton petit clair" data-action="ouvrir" data-genre="tache" data-id="${esc(t.id)}">Modifier la tâche</button></div></div>`
+}
+
 function feuilleTacheEtape(s, t) {
   const etapes = E.etapesAvec(E.avancement(s.donnees.espace, t.projet), s.etapesVides[t.projet]).map((e) => e.nom)
   const groupe = E.tachesDe(s.donnees.espace, t.projet).filter((x) => (x.etape || "") === (t.etape || ""))
@@ -700,9 +677,9 @@ export function vueFeuille(s) {
     const p = e.projets.find((x) => x.id === f.id)
     return p ? feuilleFiche(s, p) : ""
   }
-  if (f.genre === "tache") {
+  if (f.genre === "tache" || f.genre === "planifier") {
     const t = e.taches.find((x) => x.id === f.id)
-    return t ? feuilleTache(s, t) : ""
+    return !t ? "" : f.genre === "tache" ? feuilleTache(s, t) : feuillePlanifier(s, t)
   }
   if (f.genre === "etape" || f.genre === "parcours") {
     const p = e.projets.find((x) => x.id === f.id)

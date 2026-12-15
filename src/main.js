@@ -7,7 +7,8 @@ import { brancherCurseur } from "./curseur.js"
 import { brancherGlisser } from "./glisser.js"
 import { depenseDuJour, etatAgent, energie, phraseAgent, prochaineTournee } from "./calculs.js"
 import { maintenantParis } from "./outils.js"
-import { barre, etatEnvoi, lateral, nav, vueAgenda, vueAujourdhui, vueFeuille, vueNotes, vueProjet, vueProjets } from "./vues-espace.js"
+import { vueAgenda } from "./vues-agenda.js"
+import { barre, etatEnvoi, lateral, nav, vueAujourdhui, vueFeuille, vueNotes, vueProjet, vueProjets } from "./vues-espace.js"
 import { prospectDeTache, vueAgent, vueBienvenue, vueErreur, vueFiche, vueProspects } from "./vues.js"
 
 const VUES = { aujourdhui: vueAujourdhui, projets: vueProjets, projet: vueProjet, notes: vueNotes, agenda: vueAgenda, prospects: vueProspects, agent: vueAgent }
@@ -26,8 +27,11 @@ const s = {
   projet: localStorage.getItem("agent-projet") || "",
   note: "",
   notesProjet: "",
-  agendaVue: "semaine",
-  semaine: 0,
+  // L'agenda : la vue (jour, semaine, mois ou rappels), le jour regardé ("" = aujourd'hui), et les filtres.
+  agendaVue: localStorage.getItem("agent-agenda-vue") || "semaine",
+  agendaJour: "",
+  agendaQui: localStorage.getItem("agent-agenda-qui") || "tous",
+  agendaProjet: "",
   ouverts: {}, // ce qui est déplié
   etapesVides: {}, // par projet : les étapes ajoutées qui attendent leur première tâche
   journalOuvert: null,
@@ -141,7 +145,7 @@ function rendreDoux() {
   calculer()
   afficherEnvoi()
   if (s.vue === "notes" && s.note && s.donnees?.espace && espaceTravail.rafraichirNote()) return
-  if (saisit() || s.feuille || appui) attente = true
+  if (saisit() || s.feuille || appui || document.body.classList.contains("glisse-agenda")) attente = true
   else rendre({ doux: true })
 }
 /** Redessiner pendant que le doigt appuie avalerait le clic : on attend qu'il soit relevé. */
@@ -293,7 +297,10 @@ const actions = {
     espaceTravail.quitterNote()
     const vue = el.dataset.valeur
     if (el.dataset.filtre) s.filtre = el.dataset.filtre
-    if (vue === "agenda") s.agendaVue = "semaine"
+    if (vue === "agenda") {
+      s.agendaJour = ""
+      if (s.agendaVue === "rappels") s.agendaVue = localStorage.getItem("agent-agenda-vue") || "semaine"
+    }
     if (vue === "notes" && s.vue === "notes") s.note = ""
     aller(vue)
   },

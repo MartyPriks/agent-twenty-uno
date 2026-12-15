@@ -2,7 +2,7 @@
  *  jusqu'au nouveau choix au lieu de sauter. L'écran est redessiné pendant le clic : on rejoue le trajet
  *  de l'ancien choix au nouveau, avec une pilule posée le temps de l'animation. */
 
-const SELECTEURS = ":is(.segment, .nav) > button"
+const SELECTEURS = ":is(.segment, .nav, .menu) > button"
 const DUREE = 420 // ms, comme la courbe douce de style.css
 
 let avant = null
@@ -19,16 +19,17 @@ export function brancherCurseur() {
       const b = e.target.closest?.(SELECTEURS)
       const actif = b?.parentElement.querySelector(":scope > button.actif")
       if (!b || !actif || actif === b || !Object.keys(b.dataset).length) return
-      avant = { cle: cle(b), depuis: [...b.parentElement.children].indexOf(actif) }
+      avant = { cle: cle(b), boite: b.parentElement.classList[0], depuis: [...b.parentElement.children].indexOf(actif) }
     },
     true,
   )
   // Après l'action (l'écran est déjà redessiné) : la pilule part de l'ancien choix.
   document.addEventListener("click", () => {
     if (!avant || matchMedia("(prefers-reduced-motion: reduce)").matches) return
-    const { cle: c, depuis } = avant
+    const { cle: c, boite, depuis } = avant
     avant = null
-    const b = document.querySelector(c)
+    // Le même bouton existe dans le menu de gauche et dans les onglets du bas : on prend celui qu'on voit.
+    const b = [...document.querySelectorAll(c)].find((x) => x.parentElement.classList.contains(boite) && x.offsetParent)
     const ancien = b?.parentElement.children[depuis]
     if (b?.classList.contains("actif") && ancien && ancien !== b && ancien.tagName === "BUTTON") glisser(ancien, b)
   })

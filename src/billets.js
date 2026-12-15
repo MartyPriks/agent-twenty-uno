@@ -1,7 +1,7 @@
-// Pluie de confettis (billets, applaudissements, « Bravo ! ») quand un site passe à vendu.
+// Pluie de confettis aux couleurs de l'app (et quelques « Bravo ! ») quand un site passe à vendu.
 // Sans bibliothèque : de simples éléments qui volent puis retombent, retirés de la page à la fin.
 
-const EMOJIS = ["💶", "💵", "💸", "💰", "💶", "💸", "🎉", "👏", "🥳"]
+const COULEURS = ["#d7f060", "#c3e03a", "#e5ddff", "#d4ecff", "#cff2e0", "#fff0a6", "#ffdcc6", "#ffd9ee", "#0f0f12"]
 const DUREE = 3200
 
 /** Lance les confettis depuis le point (x, y) de l'écran (par défaut : le haut de l'écran, au milieu). */
@@ -17,8 +17,11 @@ export function pluieDeBillets(x = innerWidth / 2, y = innerHeight / 3) {
     const el = document.createElement("span")
     const bravo = i % 14 === 0
     el.className = bravo ? "fete-piece fete-bravo" : "fete-piece"
-    el.textContent = bravo ? "Bravo !" : EMOJIS[i % EMOJIS.length]
-    if (!bravo) el.style.fontSize = `${petit ? 22 : 26 + Math.random() * 12}px`
+    if (bravo) el.textContent = "Bravo !"
+    else {
+      const taille = (petit ? 9 : 11) + Math.random() * 9
+      el.style.cssText = `width:${taille}px;height:${taille * (Math.random() < 0.5 ? 1 : 1.8)}px;background:${COULEURS[i % COULEURS.length]};border-radius:${Math.random() < 0.4 ? "50%" : "3px"}`
+    }
     couche.append(el)
     const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.25 // surtout vers le haut, en éventail
     const force = (petit ? 7 : 10) + Math.random() * (petit ? 8 : 12)

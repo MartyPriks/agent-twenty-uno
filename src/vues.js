@@ -1,35 +1,28 @@
 // Les écrans de l'app, en HTML. Tout texte venu du tableau passe par esc().
 
 import { estInstallee, estIOS, estMobile, peutColler } from "./appareil.js"
-import { aNoter, chiffresSuivi, COLONNES_SUIVI, compteAvis, duo, energie, gouts, journalDuJour, prochaineTournee, quandRappel, rangerRappels, rappelsDus, relanceDue, trierProspects, valeurProspect, versKm, VILLES } from "./calculs.js"
+import { aNoter, chiffresSuivi, COLONNES_SUIVI, compteAvis, energie, gouts, journalDuJour, prochaineTournee, quandRappel, rangerRappels, rappelsDus, relanceDue, trierProspects, valeurProspect, versKm, VILLES } from "./calculs.js"
+import { SOLAR } from "./icones.js"
 import { dateAvecAnnee, dateCourte, dateLongue, dollars, esc, escLiens, euros, ilYa, lienSur, plusJours, pluriel } from "./outils.js"
 
 // ─── Icônes ──────────────────────────────────────────────────────────────────
 
-export const svg = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ${extra || 'stroke-width="1.9"'} stroke-linecap="round" stroke-linejoin="round">${d}</svg>`
+export const svg = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ${extra || 'stroke-width="1.6"'} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
+/** Une icône Solar : « jour », ou « jour:plein » pour sa version pleine (ce qui est actif). */
+const solaire = (nom) => `<svg viewBox="0 0 24 24" aria-hidden="true">${SOLAR[nom]}</svg>`
 export const I = {
+  // Toutes les icônes Solar, par leur nom : I.jour, I["jour:plein"], I.appel, I.top…
+  ...Object.fromEntries(Object.keys(SOLAR).map((nom) => [nom, solaire(nom)])),
+  map: solaire("lieu"),
+  // Les petits signes simples restent dessinés ici, au même trait que Solar.
   poignee: svg([6, 12, 18].map((y) => `<circle cx="9" cy="${y}" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="${y}" r="1.6" fill="currentColor" stroke="none"/>`).join("")),
-  jour: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
-  prospects: svg('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'),
-  suivi: svg('<rect x="3" y="4" width="5" height="16" rx="2"/><rect x="10" y="4" width="5" height="11" rx="2"/><rect x="17" y="4" width="4" height="7" rx="2"/>'),
-  agent: svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/>'),
-  rappels: svg('<path d="M6 9a6 6 0 0 1 12 0c0 6.5 2.5 8 2.5 8h-17S6 15.5 6 9z"/><path d="M10.2 20.5a2 2 0 0 0 3.6 0"/>'),
-  rafraichir: svg('<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>'),
-  fermer: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
-  coche: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3"'),
+  fermer: svg('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>', 'stroke-width="1.8"'),
+  coche: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="2.4"'),
   fleche: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
-  haut: svg('<path d="M12 19V5M6 11l6-6 6 6"/>', 'stroke-width="2.4"'),
-  bas: svg('<path d="M12 5v14M6 13l6 6 6-6"/>', 'stroke-width="2.4"'),
-  projets: svg('<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>'),
-  notes: svg('<path d="M6 3.5h8.5L19 8v11a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1-1.5z"/><path d="M14 3.5V8.5h5M8.5 13h7M8.5 16.5h4.5"/>'),
-  agenda: svg('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4"/>'),
-  loupe: svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'),
-  plus: svg('<path d="M12 5v14M5 12h14"/>', 'stroke-width="2.3"'),
+  haut: svg('<path d="M12 19V5M6 11l6-6 6 6"/>', 'stroke-width="2"'),
+  bas: svg('<path d="M12 5v14M6 13l6 6 6-6"/>', 'stroke-width="2"'),
+  plus: svg('<path d="M12 5v14M5 12h14"/>', 'stroke-width="2"'),
   retour: svg('<path d="M19 12H5M11 6l-6 6 6 6"/>'),
-  epingle: svg('<path d="M9 3.5h6l-.8 6 3.3 3.5v1.5h-11V13l3.3-3.5zM12 14.5v6"/>'),
-  corbeille: svg('<path d="M4.5 6.5h15M9.5 6.5V4h5v2.5M6.5 6.5l.8 13.5h9.4l.8-13.5M10 10.5v5.5M14 10.5v5.5"/>'),
-  crayon: svg('<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17zM14.5 7.5l3 3"/>'),
-  copier: svg('<rect x="9" y="9" width="11" height="11" rx="3"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>'),
 }
 
 // ─── Morceaux communs ────────────────────────────────────────────────────────
@@ -43,13 +36,44 @@ export const avatar = (qui, taille = "") => {
   return `<span class="avatar ${esc(qui)} ${photo ? "photo" : ""} ${taille}" title="${esc(qui)}">${photo ? `<img src="${photo}" alt="" decoding="async">` : esc(qui[0])}</span>`
 }
 export const classeNote = (n) => (n >= 80 ? "n-haut" : n >= 65 ? "n-moyen" : "n-bas")
-const AVIS = [["Top", "🔥"], ["Bon", "👍"], ["Bof", "😐"], ["Pas pour nous", "🙅"]]
+const AVIS = [["Top", "top"], ["Bon", "bon"], ["Bof", "bof"], ["Pas pour nous", "non"]]
+
+/** La photo d'un prospect : une par secteur (photos Unsplash rangées dans photos/), le lac d'Annecy sinon. */
+const SECTEURS = [
+  ["fleuriste", /fleur|botani|plante/i],
+  ["cafe", /caf[ée]|torr[ée]fa|coffee|salon de th/i],
+  ["boulangerie", /boulang|p[âa]tiss|chocolat|biscuit|glac/i],
+  ["vin", /vign|domaine|viticult|cidre/i],
+  ["cave", /cave|caviste|bar [àa] vin|bi[èe]re|brasserie|distill/i],
+  ["epicerie", /fromag|[ée]picerie|traiteur|boucher|charcut|primeur/i],
+  ["restaurant", /restau|bistro|cantine|pizz|cuisine|burger|cr[êe]p|food/i],
+  ["ceramique", /c[ée]ram|potier|poterie|porcelaine|fa[ïi]ence/i],
+  ["bois", /bois|menuis|[ée]b[ée]nist|charpent|agenc/i],
+  ["cuir", /cuir|maroquin|sellier/i],
+  ["bijoux", /bijou|joaill|horlog/i],
+  ["yoga", /yoga|pilates|bien-[êe]tre|massage|naturopat|sophro|m[ée]ditation|\bspa\b|ost[ée]o/i],
+  ["beaute", /coiff|barbier|beaut|esth[ée]ti|ongle|maquill|cosm[ée]t|parfum|savon/i],
+  ["sport", /escalade|sport|v[ée]lo|cycl|fitness|crossfit|danse|boxe|surf|tennis|golf/i],
+  ["montagne", /montagne|guide|outdoor|randonn|alpin|parapente|canyon|rafting|\bski/i],
+  ["hebergement", /g[îi]te|chalet|h[ôo]tel|chambres? d|camping|auberge|refuge/i],
+  ["mode", /v[êe]tement|mode|textile|couture|boutique|friperie|chaussure|lingerie/i],
+  ["librairie", /librair|livre|papeter|disquaire/i],
+  ["artisan", /artisan|atelier|fabricant|manufact|cr[ée]atri|cr[ée]ateur/i],
+  ["art", /galerie|\bart\b|artiste|photo|peint|illustr|sculpt|tatou/i],
+  ["deco", /d[ée]co|architect|int[ée]rieur|design|mobilier|luminaire|paysag/i],
+  ["tech", /start|tech|logiciel|appli|saas|agence|conseil|num[ée]rique/i],
+]
+export function photoSecteur(p) {
+  const trouve = (texte = "") => SECTEURS.find(([, re]) => re.test(texte))?.[0]
+  return `photos/${trouve(p.categorie) || trouve(p.nom) || "defaut"}.webp`
+}
+const libelleNote = (n) => (n >= 85 ? "Coup de cœur" : n >= 75 ? "Bon profil" : n >= 65 ? "À voir" : "Peut-être")
 const STATUTS = ["À voir", "Contacté", "Relancé", "RDV", "Devis envoyé", "Signé", "Perdu", "Ne plus contacter"]
 const couleurStatut = { "À voir": "", Contacté: "bleu", Relancé: "bleu", RDV: "lilas", "Devis envoyé": "orange", Signé: "vert", Perdu: "rouge", "Ne plus contacter": "rouge" }
 export const puceStatut = (s) => `<span class="puce ${couleurStatut[s] ?? ""}">${esc(s)}</span>`
 
 export const boutonsAvis = (p) =>
-  `<div class="choix avis">${AVIS.map(([a, e]) => `<button data-action="avis" data-id="${esc(p.id)}" data-valeur="${a}" class="${p.avis === a ? "actif" : ""}" title="${a}">${e}<span>${a === "Pas pour nous" ? "Non" : a}</span></button>`).join("")}</div>`
+  `<div class="choix avis">${AVIS.map(([a, ico]) => `<button data-action="avis" data-id="${esc(p.id)}" data-valeur="${a}" class="${p.avis === a ? "actif" : ""}" title="${a}">${p.avis === a ? I[`${ico}:plein`] : I[ico]}<span>${a === "Pas pour nous" ? "Non" : a}</span></button>`).join("")}</div>`
 
 // ─── Aujourd'hui ─────────────────────────────────────────────────────────────
 
@@ -62,40 +86,10 @@ export function salut(s) {
 export function carteEnergie(s) {
   const e = energie(s.donnees.journal, s.donnees.reglages)
   const pct = Math.round(e.pct * 100)
-  return `<div class="carte">
+  return `<div class="carte energie ${pct < 20 ? "basse" : ""}">
     <div class="surtitre">Énergie de l'agent <span>${dollars(e.reste)} restants</span></div>
-    <div class="energie-haut"><span class="valeur">${pct} %</span><span class="sous">≈ ${pluriel(e.matins, "matin")} de tournée</span></div>
-    <div class="jauge ${pct < 20 ? "basse" : ""}"><i style="width:${Math.max(4, pct)}%"></i></div>
-    <div class="energie-bas"><span>Environ ${dollars(e.parMatin)} par matin</span><button class="lien" data-action="vers-credits">Recharger</button></div>
-  </div>`
-}
-
-export function carteSemaine(s) {
-  const c = chiffresSuivi(s.donnees.prospects, s.aujourdhui)
-  const objectif = s.objectif
-  const ratio = Math.min(1, c.contactsSemaine / objectif)
-  const r = 40
-  const tour = 2 * Math.PI * r
-  const d = duo(s.donnees.prospects, s.aujourdhui)
-  return `<div class="carte">
-    <div class="surtitre">Cette semaine</div>
-    <div class="anneau-ligne">
-      <div class="anneau">
-        <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${r}" stroke="#efeff4" stroke-width="11" fill="none"/>
-        <circle cx="50" cy="50" r="${r}" stroke="url(#degrade-anneau)" stroke-width="11" fill="none" stroke-linecap="round" stroke-dasharray="${tour}" stroke-dashoffset="${tour * (1 - ratio)}" style="transition:stroke-dashoffset 1s"/>
-        <defs><linearGradient id="degrade-anneau" x1="0" x2="1"><stop offset="0" stop-color="#7aa2ff"/><stop offset="1" stop-color="#2d6bff"/></linearGradient></defs></svg>
-        <div class="centre"><div>${c.contactsSemaine}<small>sur ${objectif}</small></div></div>
-      </div>
-      <div>
-        <div class="titre-carte">${c.contactsSemaine >= objectif ? "Objectif atteint 🎉" : `${pluriel(c.contactsSemaine, "contact")}`}</div>
-        <p class="sous">${c.contactsSemaine >= objectif ? "Bravo à vous deux." : `Encore ${objectif - c.contactsSemaine} pour l'objectif de la semaine.`}</p>
-        <div class="puces" style="margin-top:10px">
-          <span class="puce">${avatar("Martin", "petit")} ${d.Martin.semaine}</span>
-          <span class="puce">${avatar("Nino", "petit")} ${d.Nino.semaine}</span>
-          ${c.rdvSemaine ? `<span class="puce lilas">${pluriel(c.rdvSemaine, "RDV", "RDV")}</span>` : ""}
-        </div>
-      </div>
-    </div>
+    <div class="energie-haut"><span class="valeur">${pct}<small> %</small></span><span class="sous">≈ ${pluriel(e.matins, "matin")} de tournée<br>environ ${dollars(e.parMatin)} par matin</span></div>
+    <button class="bouton petit noir" data-action="vers-credits">${I.eclair}Recharger</button>
   </div>`
 }
 
@@ -104,28 +98,28 @@ function carteMatin(s) {
   const j = journalDuJour(journal, s.aujourdhui) || journal[journal.length - 1]
   if (!j) {
     return `<div class="carte col-12"><div class="surtitre">Le matin de l'agent</div>
-      <div class="etapes">${["🔎", "✨", "🌐", "🧹", "🕵️", "⭐"].map((e, i) => `<div class="etape ${i === 5 ? "finale" : ""}"><div class="tuile t${i + 1}">${e}</div><div class="nombre">—</div><div class="libelle">${["Lieux trouvés", "À étudier", "Sites lus", "Triés par l'IA", "Enquêtes", "Retenus"][i]}</div></div>`).join("")}</div>
+      <div class="etapes">${["loupe", "eclair", "web", "liste", "cible", "prospects:plein"].map((e, i) => `<div class="etape ${i === 5 ? "finale" : ""}"><div class="tuile t${i + 1}">${I[e]}</div><div class="nombre">—</div><div class="libelle">${["Lieux trouvés", "À étudier", "Sites lus", "Triés par l'IA", "Enquêtes", "Retenus"][i]}</div></div>`).join("")}</div>
       <p class="vide">Le premier journal détaillé arrivera ici juste après la prochaine tournée de 6 h 17.</p></div>`
   }
   const e = j.etapes || {}
   const minutes = j.fin && j.debut ? Math.max(1, Math.round((new Date(j.fin) - new Date(j.debut)) / 60000)) : null
   const etapes = [
-    ["🔎", e.trouves, "Lieux trouvés sur Google Maps"],
-    ["✨", e.nouveaux + (e.reserve || 0), e.reserve ? `À étudier (dont ${e.reserve} gardés d'avant)` : "Nouveaux à étudier"],
-    ["🌐", e.sitesLus, "Sites lus"],
-    ["🧹", e.tries, "Triés par l'IA"],
-    ["🕵️", e.enquetes, "Enquêtes poussées"],
-    ["⭐", (e.retenus || 0) + (e.pistes || 0), "Retenus pour vous"],
+    ["loupe", e.trouves, "Lieux trouvés sur Google Maps"],
+    ["eclair", e.nouveaux + (e.reserve || 0), e.reserve ? `À étudier (dont ${e.reserve} gardés d'avant)` : "Nouveaux à étudier"],
+    ["web", e.sitesLus, "Sites lus"],
+    ["liste", e.tries, "Triés par l'IA"],
+    ["cible", e.enquetes, "Enquêtes poussées"],
+    ["prospects:plein", (e.retenus || 0) + (e.pistes || 0), "Retenus pour vous"],
   ]
   const recherches = (j.recherches || [])
     .map((r) => `<div class="recherche"><span class="q">« ${esc(r.q)} »</span><span class="ou">${esc(r.ville)}</span><span class="chiffres">${r.trouves} trouvés · ${r.nouveaux} nouveaux</span></div>`)
     .join("")
   return `<div class="carte col-12">
     <div class="surtitre">${j.date === s.aujourdhui ? "Ce matin" : `Dernière tournée · ${esc(dateLongue(j.date))}`}<span>${minutes ? `en ${minutes} min · ` : ""}${dollars(Number(j.usd) || 0)}</span></div>
-    <div class="etapes">${etapes.map(([emoji, n, libelle], i) => `<div class="etape ${i === 5 ? "finale" : ""}"><div class="tuile t${i + 1}">${emoji}</div><div class="nombre">${n ?? 0}</div><div class="libelle">${libelle}</div></div>`).join("")}</div>
+    <div class="etapes">${etapes.map(([ico, n, libelle], i) => `<div class="etape ${i === 5 ? "finale" : ""}"><div class="tuile t${i + 1}">${I[ico]}</div><div class="nombre">${n ?? 0}</div><div class="libelle">${libelle}</div></div>`).join("")}</div>
     ${recherches ? `<div class="recherches">${recherches}</div>` : ""}
-    ${j.veille ? `<div class="recherche" style="border-top:1px solid var(--ligne)"><span class="q">🔭 Veille web du lundi</span><span class="ou">marques, startups, ouvertures</span><span class="chiffres">${pluriel(e.pistes || 0, "piste")}</span></div>` : ""}
-    ${j.consignes ? `<p class="sous" style="margin-top:10px">💬 ${pluriel(j.consignes, "consigne suivie", "consignes suivies")} ce jour-là.</p>` : ""}
+    ${j.veille ? `<div class="recherche" style="border-top:1px solid var(--ligne)"><span class="q">${I.web} Veille web du lundi</span><span class="ou">marques, startups, ouvertures</span><span class="chiffres">${pluriel(e.pistes || 0, "piste")}</span></div>` : ""}
+    ${j.consignes ? `<p class="sous avec-icone" style="margin-top:10px">${I.message} ${pluriel(j.consignes, "consigne suivie", "consignes suivies")} ce jour-là.</p>` : ""}
   </div>`
 }
 
@@ -199,23 +193,16 @@ export function carteTodo(s) {
     <div class="surtitre">La prospection du jour<span>${taches.length ? `${faites}/${taches.length}` : ""}</span></div>
     ${todo?.resume ? `<p class="sous" style="margin-bottom:6px">${esc(todo.resume)}</p>` : ""}
     ${lignes || '<p class="vide">Rien de prévu. La liste arrive le lundi, le mercredi et le vendredi matin avec la tournée de l\'agent.</p>'}
-    ${todo?.conseil ? `<div class="conseil">💡 ${esc(todo.conseil)}</div>` : ""}
+    ${todo?.conseil ? `<div class="conseil">${I.eclair}<span>${esc(todo.conseil)}</span></div>` : ""}
   </div>`
 }
 
 /** Le meilleur prospect pas encore noté : on peut le noter d'ici, d'un geste. */
 export function carteCoupDeCoeur(s) {
-  const p = trierProspects(aNoter(s.donnees.prospects)).sort((a, b) => (b.date === a.date ? b.note - a.note : 0))[0]
-  if (!p) return `<div class="carte"><div class="surtitre">À noter</div><p class="sous">Tout est noté 🎉 Merci, l'agent s'en sert chaque matin pour mieux choisir.</p></div>`
-  return `<div class="carte prospect" data-action="fiche" data-id="${esc(p.id)}">
-    <div class="surtitre" style="margin-bottom:0">Son coup de cœur <span>${pluriel(aNoter(s.donnees.prospects).length, "en attente", "en attente")}</span></div>
-    <div class="prospect-haut">
-      <div class="note ${classeNote(p.note)}">${p.note}</div>
-      <div style="min-width:0;flex:1"><div class="prospect-nom">${esc(p.nom)}</div><div class="prospect-lieu">${esc(p.categorie)} · ${esc(p.ville)}${p.distance !== null ? ` · ${p.distance} km` : ""}</div></div>
-    </div>
-    <div class="prospect-pourquoi" style="-webkit-line-clamp:2">${esc(p.pourquoi)}</div>
-    ${boutonsAvis(p)}
-  </div>`
+  const attente = aNoter(s.donnees.prospects)
+  const p = trierProspects(attente).sort((a, b) => (b.date === a.date ? b.note - a.note : 0))[0]
+  if (!p) return `<div class="carte"><div class="surtitre">À noter</div><p class="sous">Tout est noté. Merci, l'agent s'en sert chaque matin pour mieux choisir.</p></div>`
+  return carteProspect(p, s, "Son coup de cœur", attente.length > 1 ? `<button class="lien en-attente" data-action="vue" data-valeur="prospects">Encore ${pluriel(attente.length - 1, "prospect")} à noter</button>` : "")
 }
 
 /** Petit guide pour installer l'app sur le téléphone (une fois, tant qu'elle n'est pas installée). */
@@ -248,19 +235,22 @@ const FILTRES = [
   ["suivi", "Suivi", (p) => ["Contacté", "Relancé", "RDV", "Devis envoyé", "Signé"].includes(p.statut)],
 ]
 
-function carteProspect(p, s) {
-  return `<article class="carte prospect" data-action="fiche" data-id="${esc(p.id)}">
-    <div class="prospect-haut">
-      <div class="note ${classeNote(p.note)}">${p.note}</div>
-      <div style="min-width:0;flex:1">
-        <div class="prospect-nom">${esc(p.nom)}${p.date === s.aujourdhui ? '<span class="nouveau-point" title="Nouveau"></span>' : ""}</div>
-        <div class="prospect-lieu">${esc(p.categorie)} · ${esc(p.ville)}${p.distance !== null ? ` · ${p.distance} km` : ""}${p.source === "Veille web" ? " · 🔭 veille" : ""}</div>
-      </div>
-      ${p.qui ? avatar(p.qui, "petit") : ""}
+function carteProspect(p, s, titre = "", fin = "") {
+  const lieu = [p.ville, p.distance !== null && p.distance !== undefined && p.distance !== "" ? `${p.distance} km` : ""].filter(Boolean).join(" · ")
+  const sous = [p.categorie, p.date === s.aujourdhui ? "trouvé ce matin" : "", p.source === "Veille web" ? "veille web" : ""].filter(Boolean).join(" · ")
+  return `<article class="carte prospect avec-photo" data-action="fiche" data-id="${esc(p.id)}">
+    <div class="prospect-photo"><img src="${photoSecteur(p)}" alt="" loading="lazy" decoding="async">
+      <span class="score ${classeNote(p.note)}"><i>${esc(p.note)}</i>${esc(titre || libelleNote(p.note))}</span>
+      <span class="rond petit coin" aria-hidden="true">${I.ouvrir}</span>
+      ${lieu ? `<span class="puce blanche secteur">${I.lieu}${esc(lieu)}</span>` : ""}
     </div>
-    <div class="prospect-pourquoi">${esc(p.pourquoi)}</div>
-    <div class="puces">${p.offre ? `<span class="puce bleu">${esc(p.offre.length > 46 ? p.offre.slice(0, 44) + "…" : p.offre)}</span>` : ""}${p.budget ? `<span class="puce">${esc(p.budget)}</span>` : ""}</div>
-    <div class="prospect-bas">${boutonsAvis(p)}${p.statut !== "À voir" ? puceStatut(p.statut) : ""}</div>
+    <div class="corps">
+      <div class="prospect-nom">${esc(p.nom)}${p.date === s.aujourdhui ? '<span class="nouveau-point" title="Nouveau"></span>' : ""}${p.qui ? avatar(p.qui, "petit") : ""}</div>
+      ${sous ? `<div class="prospect-lieu">${esc(sous)}</div>` : ""}
+      <div class="prospect-pourquoi">${esc(p.pourquoi)}</div>
+      ${p.offre || p.budget ? `<div class="puces">${p.offre ? `<span class="puce lilas">${esc(p.offre.length > 46 ? p.offre.slice(0, 44) + "…" : p.offre)}</span>` : ""}${p.budget ? `<span class="puce">${esc(p.budget)}</span>` : ""}</div>` : ""}
+      <div class="prospect-bas">${boutonsAvis(p)}${p.statut !== "À voir" ? puceStatut(p.statut) : ""}</div>${fin}
+    </div>
   </article>`
 }
 
@@ -271,10 +261,10 @@ export function vueProspects(s) {
   const c = compteAvis(tous)
   return `<h2 class="section">Les <b>prospects</b></h2>
     <div class="filtres">
-      <div class="segment">${FILTRES.map(([id, nom, f]) => `<button data-action="filtre" data-valeur="${id}" class="${s.filtre === id ? "actif" : ""}">${nom} <span class="nombre">${tous.filter((p) => f(p, s)).length}</span></button>`).join("")}</div>
-      <span class="sous">${c.Top} 🔥 · ${c.Bon} 👍 · ${c.Bof} 😐 · ${c["Pas pour nous"]} 🙅 — chaque avis aide l'agent</span>
+      <div class="segment vif">${FILTRES.map(([id, nom, f]) => `<button data-action="filtre" data-valeur="${id}" class="${s.filtre === id ? "actif" : ""}">${nom} <span class="nombre">${tous.filter((p) => f(p, s)).length}</span></button>`).join("")}</div>
+      <span class="sous compte-avis">${AVIS.map(([a, ico]) => `<span title="${a}">${I[ico]}${c[a]}</span>`).join("")}<span>chaque avis aide l'agent</span></span>
     </div>
-    ${filtre[0] === "suivi" ? suivi(s) : liste.length ? `<div class="cartes">${liste.map((p) => carteProspect(p, s)).join("")}</div>` : `<div class="carte"><p class="vide">${s.filtre === "a-noter" ? "Tout est noté. Bravo ! 🎉" : "Aucun prospect ici pour l'instant."}</p></div>`}`
+    ${filtre[0] === "suivi" ? suivi(s) : liste.length ? `<div class="cartes">${liste.map((p) => carteProspect(p, s)).join("")}</div>` : `<div class="carte"><p class="vide">${s.filtre === "a-noter" ? "Tout est noté. Bravo !" : "Aucun prospect ici pour l'instant."}</p></div>`}`
 }
 
 // ─── Suivi à deux ────────────────────────────────────────────────────────────
@@ -391,7 +381,7 @@ function apprentissage(s) {
   const g = gouts(s.donnees.prospects).slice(0, 7)
   const c = compteAvis(s.donnees.prospects)
   const total = c.Top + c.Bon + c.Bof + c["Pas pour nous"]
-  if (!total) return `<div class="carte"><div class="surtitre">Ce qu'il apprend de vous</div><p class="sous">Notez les prospects (🔥 👍 😐 🙅) : l'agent lit vos avis chaque matin et choisit mieux les suivants. Ici, vous verrez ce qu'il en retient.</p></div>`
+  if (!total) return `<div class="carte"><div class="surtitre">Ce qu'il apprend de vous</div><p class="sous">Notez les prospects (Top, Bon, Bof, Non) : l'agent lit vos avis chaque matin et choisit mieux les suivants. Ici, vous verrez ce qu'il en retient.</p></div>`
   const aimes = g.filter((x) => x.score > 0.5).map((x) => x.nom)
   const moins = g.filter((x) => x.score < -0.5).map((x) => x.nom)
   return `<div class="carte">
@@ -410,7 +400,7 @@ function carteJournal(s) {
       const jour = new Date(j.date + "T12:00:00Z")
       return `<div class="journal-ligne" data-action="journal" data-valeur="${esc(j.date)}">
         <div class="jour"><b>${jour.getUTCDate()}</b><span>${jour.toLocaleDateString("fr-FR", { month: "short", timeZone: "UTC" }).replace(".", "")}</span></div>
-        <div class="quoi">${pluriel(j.prospects?.length || 0, "prospect")}${j.veille ? " · 🔭 veille" : ""}<small>${j.etapes?.trouves ?? 0} lieux regardés · ${(j.recherches || []).map((r) => esc(r.ville)).join(", ")}</small></div>
+        <div class="quoi">${pluriel(j.prospects?.length || 0, "prospect")}${j.veille ? " · veille web" : ""}<small>${j.etapes?.trouves ?? 0} lieux regardés · ${(j.recherches || []).map((r) => esc(r.ville)).join(", ")}</small></div>
         <span class="puce">${dollars(Number(j.usd) || 0)}</span>
       </div>
       ${ouvert ? `<div class="journal-detail">${(j.prospects || []).map((p) => `${esc(p.nom)} (${p.note})`).join(" · ") || "Aucun prospect retenu."}${(j.remarques || []).length ? `<br><br>${j.remarques.map(esc).join("<br>")}` : ""}</div>` : ""}`
@@ -436,7 +426,7 @@ function reglages(s) {
       <div style="display:flex;gap:8px"><input class="champ" id="champ-credits" type="number" min="0" step="0.01" placeholder="Solde en dollars, ex. 12.30" style="flex:1"><button class="bouton petit" data-action="credits">Enregistrer</button></div>
     </div>
     <button class="puce" data-action="deconnecter">Déconnecter cet appareil</button>
-    <p class="sous" style="margin-top:14px;font-size:12px">Mascotte : <a href="https://sketchfab.com/3d-models/3d-jelly-blob-735bc16dbf73482587223c41629a3265" target="_blank" rel="noopener">« 3D Jelly Blob »</a> de harish.monolith, sous licence <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Allégée, avec des yeux, des joues et une bouche ajoutés.</p>
+    <p class="sous credits-libres">Icônes : <a href="https://www.figma.com/community/file/1166831539721848736" target="_blank" rel="noopener">Solar</a>, par 480 Design, sous licence <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Police : Urbanist (licence OFL). Photos : <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a>.</p>
   </div>`
 }
 
@@ -444,9 +434,8 @@ export function vueAgent(s) {
   return `<h2 class="section">L'<b>agent</b></h2>
     <div class="grille">
       <div class="col-7 pile"><div class="carte">
-        <div class="scene" style="min-height:190px;margin-bottom:16px"><div class="mascotte-slot"></div>
-          <div class="etat-agent"><span class="puce" style="background:rgba(255,255,255,.85)"><span class="point-vivant ${s.agent.etat === "dort" ? "dort" : ""}"></span>${esc(s.agent.libelle)}</span></div>
-        </div>
+        <div class="agent-tete"><span class="rond">${I["agent:plein"]}</span><div><div class="titre-carte">L'agent de prospection</div><span class="puce"><span class="point-vivant ${s.agent.etat === "dort" ? "dort" : ""}"></span>${esc(s.agent.libelle)}</span></div></div>
+        <div class="hero-agent"><span class="rond">${I.message}</span><p>${s.phrase}</p></div>
         <div class="fil" id="fil">${fil(s)}</div>
         <div class="suggestions">${SUGGESTIONS.map((t) => `<button data-action="suggestion" data-texte="${esc(t)}">${esc(t)}</button>`).join("")}</div>
         <div class="saisie"><textarea id="champ-consigne" rows="1" maxlength="500" placeholder="Écris une consigne à l'agent…"></textarea><button class="envoyer" data-action="consigne" aria-label="Envoyer">${I.haut}</button></div>
@@ -467,14 +456,14 @@ export function vueAgent(s) {
 /** Écrire, appeler, voir le site… : seulement les adresses valides. */
 export const liensProspect = (p) =>
   [
-    p.email && [`mailto:${p.email}?subject=${encodeURIComponent(p.accroche || "")}&body=${encodeURIComponent(p.message || "")}`, "✉️ E-mail"],
-    p.telephone && [`tel:${p.telephone.replace(/\s/g, "")}`, "📞 Appeler"],
-    p.instagram && [p.instagram, "📸 Instagram"],
-    p.site && [p.site, "🌐 Site actuel"],
-    p.maps && [p.maps, "📍 Maps"],
+    p.email && [`mailto:${p.email}?subject=${encodeURIComponent(p.accroche || "")}&body=${encodeURIComponent(p.message || "")}`, "mail", "E-mail"],
+    p.telephone && [`tel:${p.telephone.replace(/\s/g, "")}`, "appel", "Appeler"],
+    p.instagram && [p.instagram, "photo", "Instagram"],
+    p.site && [p.site, "web", "Site actuel"],
+    p.maps && [p.maps, "lieu", "Maps"],
   ]
     .filter((l) => l && lienSur(l[0]))
-    .map(([href, nom]) => `<a class="bouton petit clair" href="${esc(lienSur(href))}" target="_blank" rel="noopener">${nom}</a>`)
+    .map(([href, ico, nom]) => `<a class="bouton petit clair" href="${esc(lienSur(href))}" target="_blank" rel="noopener">${I[ico]}${nom}</a>`)
     .join("")
 
 /** Ce que l'agent a trouvé sur lui : dans sa fiche, et dans le projet qui lui est relié. */
@@ -486,7 +475,7 @@ export const infosProspect = (p) =>
       <div class="bloc"><h4>Leur site aujourd'hui</h4><p>${esc(p.siteActuel || "—")}</p>${p.avisGoogle ? `<p class="sous" style="margin-top:6px">${esc(p.avisGoogle)} sur Google</p>` : ""}</div>
     </div>` : ""}
     ${p.angle || p.canal || p.quand || p.dirigeant ? `<div class="bloc"><h4>Comment l'aborder</h4><p>${esc(p.angle)}</p>
-      ${p.canal || p.quand || p.dirigeant ? `<div class="infos-abord">${p.canal ? `<div class="lilas"><span>📨</span><span>${esc(p.canal)}</span></div>` : ""}${p.quand ? `<div><span>🕐</span><span>${esc(p.quand)}</span></div>` : ""}${p.dirigeant ? `<div><span>👤</span><span>${esc(p.dirigeant)}</span></div>` : ""}</div>` : ""}
+      ${p.canal || p.quand || p.dirigeant ? `<div class="infos-abord">${p.canal ? `<div class="lilas"><span>${I.envoi}</span><span>${esc(p.canal)}</span></div>` : ""}${p.quand ? `<div><span>${I.horloge}</span><span>${esc(p.quand)}</span></div>` : ""}${p.dirigeant ? `<div><span>${I.personne}</span><span>${esc(p.dirigeant)}</span></div>` : ""}</div>` : ""}
     </div>` : ""}`
 
 /** Ses messages, prêts à copier. */
@@ -542,7 +531,7 @@ export function vueFiche(p, s) {
 export function vueBienvenue(s) {
   return `<div class="bienvenue">
     <h1 class="grand">Bienvenue dans<b>l'app de l'agent.</b></h1>
-    <div class="scene"><div class="mascotte-slot"></div></div>
+    <div class="bienvenue-logo" aria-hidden="true"><span class="points"><i></i><i></i></span></div>
     ${s.connecte ? `<p>Dernière question : qui es-tu ?</p>
       <div class="qui-es-tu">${["Martin", "Nino"].map((q) => `<button data-action="moi" data-valeur="${q}">${avatar(q, "grand")}${q}</button>`).join("")}</div>` : `
       <p>${estInstallee() ? "Première ouverture : colle le <b>lien d'installation</b> (celui que tu as ouvert dans le navigateur) :" : "Pour te connecter, ouvre le <b>lien d'installation</b> que Martin t'a envoyé, ou colle-le ici :"}</p>
@@ -553,5 +542,5 @@ export function vueBienvenue(s) {
 }
 
 export function vueErreur(message) {
-  return `<div class="erreur">⚠️ ${esc(message)}</div>`
+  return `<div class="erreur">${esc(message)}</div>`
 }

@@ -5,7 +5,7 @@ import * as api from "./api.js"
 import { brancher, enAttente, rejouer, nombreEnvois } from "./espace.js"
 import { brancherCurseur } from "./curseur.js"
 import { brancherGlisser } from "./glisser.js"
-import { depenseDuJour, etatAgent, energie, PHRASES_CLIC, phraseAgent, prochaineTournee } from "./calculs.js"
+import { depenseDuJour, etatAgent, energie, phraseAgent, prochaineTournee } from "./calculs.js"
 import { maintenantParis } from "./outils.js"
 import { barre, etatEnvoi, lateral, nav, vueAgenda, vueAujourdhui, vueFeuille, vueNotes, vueProjet, vueProjets } from "./vues-espace.js"
 import { prospectDeTache, vueAgent, vueBienvenue, vueErreur, vueFiche, vueProspects } from "./vues.js"
@@ -45,7 +45,6 @@ const s = {
 
 const BROUILLON_VIDE = { titre: "", echeance: "", prevenir: 7, note: "" }
 
-let mascotte = null
 let invitation = null // l'invitation à installer l'app (Chrome sur Android)
 let dernierChargement = 0
 const $ = (sel) => document.querySelector(sel)
@@ -83,6 +82,32 @@ function garderSaisie(hote) {
 }
 
 let dernierHtml = ""
+// L'écran affiché, pour faire monter les blocs seulement quand on arrive sur un nouvel écran.
+let ecranAvant = "", finEntree = 0
+function entree(racine, pret) {
+  const ecran = pret && s.donnees ? `${s.vue}:${s.projet || ""}` : ""
+  clearTimeout(finEntree)
+  racine.classList.toggle("entree", Boolean(ecran) && ecran !== ecranAvant)
+  if (ecran !== ecranAvant) finEntree = setTimeout(() => racine.classList.remove("entree"), 1100)
+  if (ecran && ecran !== ecranAvant) compter(racine)
+  ecranAvant = ecran
+}
+/** Les grands chiffres des tuiles montent depuis zéro. */
+function compter(racine) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return
+  racine.querySelectorAll("[data-compte]").forEach((el) => {
+    const fin = Number(el.dataset.compte)
+    if (!fin) return
+    const debut = performance.now()
+    const pas = (t) => {
+      const k = Math.min(1, (t - debut) / 900)
+      el.textContent = Math.round(fin * (1 - (1 - k) ** 3)).toLocaleString("fr-FR") + (el.dataset.suffixe || "")
+      if (k < 1 && el.isConnected) requestAnimationFrame(pas)
+    }
+    el.textContent = `0${el.dataset.suffixe || ""}`
+    requestAnimationFrame(pas)
+  })
+}
 function rendre({ doux = false } = {}) {
   attente = false
   calculer()
@@ -99,12 +124,12 @@ function rendre({ doux = false } = {}) {
   else if (!s.donnees) racine.innerHTML = `${barre(s)}${s.erreur ? vueErreur(s.erreur) : ""}<div class="grille"><div class="col-7 squelette" style="height:420px"></div><div class="col-5 pile"><div class="squelette" style="height:200px"></div><div class="squelette" style="height:200px"></div></div></div>`
   else racine.innerHTML = `${barre(s)}${s.erreur ? vueErreur(s.erreur) : ""}${(VUES[s.vue] || vueAujourdhui)(s)}`
   dernierHtml = pret && s.donnees ? `${s.erreur || ""}${(VUES[s.vue] || vueAujourdhui)(s)}${lateral(s)}` : ""
+  entree(racine, pret)
   $("#lateral").innerHTML = pret ? lateral(s) : ""
   $("#nav").innerHTML = pret ? nav(s) : ""
   remettre()
   if (s.donnees && s.vue === "notes") espaceTravail.monterEditeur()
   rendreFiche()
-  placerMascotte()
   const fil = $("#fil")
   if (fil) fil.scrollTop = fil.scrollHeight
 }
@@ -154,27 +179,6 @@ function rendreFiche() {
   hote.querySelector(".feuille").scrollTop = defilement
   if (memeFeuille) remettre()
   document.body.style.overflow = "hidden"
-}
-
-async function placerMascotte() {
-  const slot = document.querySelector(".mascotte-slot")
-  if (!slot) return
-  if (!mascotte) {
-    const { Mascotte } = await import("./mascotte.js")
-    if (!mascotte) mascotte = new Mascotte({ surClic: parlerAuClic })
-  }
-  mascotte.monter(document.querySelector(".mascotte-slot"))
-  mascotte.setEtat(s.connecte && s.moi && s.donnees ? s.agent.etat : "eveille")
-}
-
-let phraseClic = 0
-function parlerAuClic() {
-  const bulle = $("#bulle-agent")
-  if (!bulle) return
-  bulle.innerHTML = PHRASES_CLIC[phraseClic++ % PHRASES_CLIC.length]
-  bulle.style.animation = "none"
-  void bulle.offsetWidth
-  bulle.style.animation = ""
 }
 
 /** Un message court en bas de l'écran, avec un bouton si on peut agir (« Annuler »). */
@@ -278,10 +282,10 @@ async function modifier(id, changements, message) {
 // ─── Actions ─────────────────────────────────────────────────────────────────
 
 const MOTS_AVIS = {
-  Top: "🔥 Top ! L'agent en cherchera d'autres comme lui.",
-  Bon: "👍 Noté, merci.",
-  Bof: "😐 Noté. L'agent ajustera son tri.",
-  "Pas pour nous": "🙅 Compris, il en tiendra compte à sa prochaine tournée.",
+  Top: "Top ! L'agent en cherchera d'autres comme lui.",
+  Bon: "Noté, merci.",
+  Bof: "Noté. L'agent ajustera son tri.",
+  "Pas pour nous": "Compris, il en tiendra compte à sa prochaine tournée.",
 }
 
 const actions = {
@@ -332,9 +336,8 @@ const actions = {
     if (!p.qui && valeur !== "À voir" && s.moi) changements.qui = s.moi
     modifier(p.id, changements, valeur === "Signé" ? "" : `Statut : ${valeur}`)
     if (valeur === "Signé") {
-      if (s.donnees.espace) toast("🎉 Signé ! Bravo !", { nom: "Créer le projet", faire: () => espaceTravail.actions["projet-prospect"](el) })
+      if (s.donnees.espace) toast("Signé ! Bravo !", { nom: "Créer le projet", faire: () => espaceTravail.actions["projet-prospect"](el) })
       confettis()
-      mascotte?.fete()
     }
   },
   qui(el) {
@@ -348,7 +351,6 @@ const actions = {
     t.fait = !t.fait
     rendre()
     if (t.fait) {
-      mascotte?.saute(0.7)
       // Un message envoyé : le suivi du prospect avance tout seul, et la relance se programme.
       const p = prospectDeTache(s.donnees.prospects, t)
       const contact = p && /^(envoyer|écrire|appeler|passer|relancer|contacter)/i.test(t.action)
@@ -357,7 +359,7 @@ const actions = {
         const avant = { statut: p.statut, qui: p.qui }
         modifier(p.id, { statut, qui: p.qui || s.moi })
         toast(`Bien joué ! ${p.nom} passe en « ${statut} ».`, { nom: "Annuler", faire: () => modifier(p.id, avant) })
-      } else toast("✅ Bien joué !")
+      } else toast("Bien joué !")
     }
     try {
       await api.cocherTache(i, t.fait)
@@ -371,7 +373,7 @@ const actions = {
     e.stopPropagation()
     try {
       await navigator.clipboard.writeText(el.dataset.texte || "")
-      toast("📋 Message copié")
+      toast("Message copié")
     } catch {
       toast("Copie impossible sur cet appareil")
     }
@@ -389,8 +391,7 @@ const actions = {
     try {
       s.donnees.consignes = await api.ajouterConsigne(texte, s.moi)
       rendre()
-      toast(`💬 Envoyé. L'agent la lira ${prochaineTournee()}.`)
-      mascotte?.saute(0.6)
+      toast(`Envoyé. L'agent la lira ${prochaineTournee()}.`)
     } catch (e) {
       champ.value = texte
       toast(`Pas envoyé : ${e.message}`)
@@ -412,8 +413,7 @@ const actions = {
     r.faitLe = avant ? "" : s.aujourdhui
     rendre()
     if (r.faitLe) {
-      toast("✅ Fait ! Il ne reviendra plus dans l'e-mail.")
-      mascotte?.saute(0.7)
+      toast("Fait ! Il ne reviendra plus dans l'e-mail.")
     }
     try {
       s.donnees.rappels = await api.cocherRappel(r.id, Boolean(r.faitLe))
@@ -456,8 +456,7 @@ const actions = {
       s.rappelEdite = null
       s.brouillonRappel = { ...BROUILLON_VIDE }
       rendre()
-      toast(edition ? "Rappel modifié" : "🔔 Rappel ajouté. L'agent s'en chargera.")
-      if (!edition) mascotte?.saute(0.6)
+      toast(edition ? "Rappel modifié" : "Rappel ajouté. L'agent s'en chargera.")
     } catch (e) {
       toast(`Pas enregistré : ${e.message}`)
     } finally {
@@ -498,8 +497,7 @@ const actions = {
     try {
       s.donnees.reglages = await api.recharger(v + depenseDuJour(s.donnees.journal))
       rendre()
-      toast("⚡ Énergie mise à jour")
-      mascotte?.saute(1)
+      toast("Énergie mise à jour")
     } catch (e) {
       toast(`Impossible : ${e.message}`)
     }
@@ -552,7 +550,7 @@ const actions = {
   },
 }
 
-const espaceTravail = actionsEspace({ s, rendre, rendreFiche, toast, aller, mascotte: () => mascotte })
+const espaceTravail = actionsEspace({ s, rendre, rendreFiche, toast, aller })
 Object.assign(actions, espaceTravail.actions)
 brancherGlisser({ ranger: espaceTravail.ranger, deplacer: (id, sens) => actions["t-deplacer"]({ dataset: { id, valeur: sens } }) })
 brancher({ donnees: () => s.donnees, moi: () => s.moi, etat: rendreDoux, toast, conflit: espaceTravail.conflit })
@@ -566,6 +564,15 @@ document.addEventListener("click", (e) => {
 // Après les actions : la pilule des sélecteurs glisse vers le nouveau choix.
 brancherCurseur()
 
+// Au survol d'un bouton, le remplissage part de la souris.
+document.addEventListener("pointerover", (e) => {
+  const b = e.target.closest?.(".bouton")
+  if (!b || e.pointerType === "touch") return
+  const r = b.getBoundingClientRect()
+  b.style.setProperty("--x", `${e.clientX - r.left}px`)
+  b.style.setProperty("--y", `${e.clientY - r.top}px`)
+})
+
 // Notes et montant : enregistrés quand on quitte le champ.
 document.addEventListener(
   "change",
@@ -574,7 +581,7 @@ document.addEventListener(
     if (!el) return
     const p = prospect(el.dataset.id)
     if (!p) return
-    if (el.dataset.champ === "notes" && el.value !== p.notes) modifier(p.id, { notes: el.value }, "📝 Notes enregistrées")
+    if (el.dataset.champ === "notes" && el.value !== p.notes) modifier(p.id, { notes: el.value }, "Notes enregistrées")
     if (el.dataset.champ === "montant") modifier(p.id, { montant: el.value === "" ? "" : Number(el.value) }, "Montant enregistré")
   },
   true,

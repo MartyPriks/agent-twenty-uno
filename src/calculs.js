@@ -48,7 +48,7 @@ export function energie(journal, reglages) {
   return { credits, depense, reste, pct: credits ? reste / credits : 0, parMatin, matins: Math.floor(reste / parMatin) }
 }
 
-/** L'humeur de la mascotte. */
+/** L'état de l'agent : il cherche, il dort, il a fini sa tournée… */
 export function etatAgent({ journal, energie: e }) {
   const m = maintenantParis()
   const duJour = journalDuJour(journal, m.date)
@@ -62,7 +62,7 @@ export function etatAgent({ journal, energie: e }) {
   return { etat: "eveille", libelle: duJour ? "Tournée finie" : "En pause" }
 }
 
-/** Ce que dit la mascotte dans sa bulle. */
+/** Ce que dit l'agent, en haut d'Aujourd'hui et de l'écran Agent. */
 export function phraseAgent({ journal, energie: e, prospects, etat }) {
   const m = maintenantParis()
   const duJour = journalDuJour(journal, m.date)
@@ -85,15 +85,6 @@ export function phraseAgent({ journal, energie: e, prospects, etat }) {
   if (etat === "dort") return `Zzz… Je repars ${prochaineTournee()} à <b>6 h 17</b>.`
   return aNoter ? `Il reste <b>${aNoter} prospect${aNoter > 1 ? "s" : ""}</b> à noter. Chaque avis m'aide à mieux choisir.` : `Tout est noté, merci ! Je repars ${prochaineTournee()} à <b>6 h 17</b>.`
 }
-
-export const PHRASES_CLIC = [
-  "Hé, ça chatouille !",
-  "Un « Top » sur un prospect, et je vous en trouve d'autres comme lui.",
-  "Écrivez-moi une consigne, je la lis avant ma prochaine tournée.",
-  "Je suis fait de velours et de bonnes intentions.",
-  "Les « Pas pour nous » m'aident autant que les « Top ».",
-  "Psst… Le meilleur moment pour passer voir un commerçant, c'est souvent en milieu d'après-midi.",
-]
 
 export const ACTIFS = ["À voir", "Contacté", "Relancé", "RDV", "Devis envoyé"]
 export const COLONNES_SUIVI = [

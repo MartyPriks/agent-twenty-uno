@@ -4,7 +4,7 @@ import { aNoter, chiffresSuivi, energie, quandRappel, rappelsDus, relanceDue, va
 import { casesDe, BOUTONS, extrait } from "./editeur.js"
 import * as E from "./espace.js"
 import { dateAvecAnnee, dateCourte, dateLongue, ecartJours, esc, escLiens, euros, ilYa, jourParis, pluriel, plusJours } from "./outils.js"
-import { avatar, carteCoupDeCoeur, carteEnergie, carteInstaller, carteSemaine, carteTodo, classeNote, I, infosProspect, liensProspect, messagesProspect, puceStatut, salut, vueRappels } from "./vues.js"
+import { avatar, carteCoupDeCoeur, carteEnergie, carteInstaller, carteTodo, classeNote, I, infosProspect, liensProspect, messagesProspect, puceStatut, salut, vueRappels } from "./vues.js"
 
 const PERSONNES = ["Martin", "Nino", "Les deux"]
 const icone = (svg, n = 18) => svg.replace("<svg", `<svg width="${n}" height="${n}"`)
@@ -26,7 +26,7 @@ function aFaire(s) {
 }
 const ongletActif = (s) => (s.vue === "projet" ? "projets" : s.vue)
 const bouton = (s, b, [vue, ico, nom]) =>
-  `<button data-action="vue" data-valeur="${vue}" class="${ongletActif(s) === vue ? "actif" : ""}" ${ongletActif(s) === vue ? 'aria-current="page"' : ""}>${I[ico]}<span class="libelle">${nom}</span>${b[vue] ? `<span class="badge">${b[vue]}</span>` : ""}</button>`
+  `<button data-action="vue" data-valeur="${vue}" class="${ongletActif(s) === vue ? "actif" : ""}" ${ongletActif(s) === vue ? 'aria-current="page"' : ""}>${I[ongletActif(s) === vue ? `${ico}:plein` : ico] || I[ico]}<span class="libelle">${nom}</span>${b[vue] ? `<span class="badge">${b[vue]}</span>` : ""}</button>`
 
 const logo = '<div class="logo"><span class="points"><i></i><i></i></span>agent <small>· twenty uno</small></div>'
 /** Ce qui n'est pas encore arrivé au tableau. Rien à l'écran quand tout est enregistré. */
@@ -39,7 +39,7 @@ export function lateral(s) {
     <button class="chercher" data-action="chercher">${icone(I.loupe, 17)}<span>Chercher</span><kbd>⌘K</kbd></button>
     <button class="bouton petit ajouter" data-action="ajouter">${icone(I.plus, 16)} Ajouter</button>
     <nav class="menu" aria-label="Menu">${ONGLETS.map((o) => bouton(s, b, o)).join("")}</nav>
-    ${projets.length ? `<div class="menu-titre">En cours</div><div class="menu-projets">${projets.slice(0, 8).map((p) => `<button data-action="projet" data-id="${esc(p.id)}" class="${s.vue === "projet" && s.projet === p.id ? "actif" : ""}"><span>${esc(p.nom)}</span>${balleCourte(p)}</button>`).join("")}</div>` : ""}
+    ${projets.length ? `<div class="menu-titre">En cours</div><div class="menu-projets">${projets.slice(0, 8).map((p) => `<button data-action="projet" data-id="${esc(p.id)}" class="${s.vue === "projet" && s.projet === p.id ? "actif" : ""}" style="--pastille:var(--${teinteProjet(E.avancement(s.donnees.espace, p.id)).c}-vif)"><span>${esc(p.nom)}</span>${balleCourte(p)}</button>`).join("")}</div>` : ""}
     <div class="menu-bas"><span class="js-envoi">${etatEnvoi()}</span>
       <div class="menu-moi">${avatar(s.moi, "petit")}<span>${esc(s.moi)}</span>${s.demo ? '<span class="demo-bandeau">Démo</span>' : ""}<button class="rond mini-rond" data-action="rafraichir" title="Actualiser" aria-label="Actualiser">${I.rafraichir}</button></div>
     </div>`
@@ -98,15 +98,27 @@ const balle = (p, s) => {
   const n = depuisBalle(p, s.aujourdhui)
   return p.balle ? `<span class="puce balle ${p.balle === "Client" && n >= 5 ? "orange" : ""}">${balleCourte(p)} ${p.balle === "Client" ? "Chez le client" : `À ${esc(p.balle)} de jouer`}${n ? ` · ${n} j` : ""}</span>` : ""
 }
-/** Bleu pendant la prospection, vert dès que le client a répondu (niveau 5), fond vert clair quand le site est vendu (6). */
-const etatVente = (p) => {
-  const n = E.niveau(p)
-  return n >= 6 ? "avance vendu" : n >= 5 ? "avance" : ""
+/** La couleur et l'icône d'une étape, d'après son nom (texte libre). Sinon, la palette dans l'ordre des étapes. */
+const TEINTES = [
+  [/cadrage|brief|appel|d[ée]couverte|rendez|rdv|devis|contact/i, "lilas", "cadrage"],
+  [/maquette|design|graphi|wireframe|identit[ée]|logo/i, "rose", "maquette"],
+  [/d[ée]v|int[ée]gr|code|site|technique|mobile/i, "bleu", "code"],
+  [/contenu|texte|photo|r[ée]daction|image|vid[ée]o|post|r[ée]seau/i, "jaune", "contenu"],
+  [/ligne|lancement|livr|publi|mise en/i, "vert", "livraison"],
+  [/paiement|factur|acompte|solde|encaiss/i, "orange", "euro"],
+  [/suivi|maintenance|apr[èe]s|bilan|retour/i, "pierre", "coeur"],
+]
+const ORDRE_TEINTES = ["lilas", "rose", "bleu", "jaune", "vert", "orange"]
+export function teinte(nom = "", k = 0) {
+  const t = TEINTES.find(([re]) => re.test(nom))
+  return t ? { c: t[1], i: t[2] } : { c: ORDRE_TEINTES[k % ORDRE_TEINTES.length], i: "drapeau" }
 }
-
-/** La barre d'un projet : un morceau par étape, rempli selon les tâches cochées. */
-const progres = (a, classe = "") =>
-  a.etapes.length ? `<div class="progres ${classe}" role="img" aria-label="${a.faites} tâches faites sur ${a.total}">${a.etapes.map((e) => `<i title="${esc(e.nom)} : ${e.faites}/${e.total}" style="flex:1"><b style="width:${(e.faites / e.total) * 100}%"></b></i>`).join("")}</div>` : ""
+/** La teinte d'un projet : celle de son étape en cours (menthe quand tout est fait, pierre sans tâche). */
+function teinteProjet(a) {
+  if (!a.total) return { c: "pierre", i: "liste" }
+  if (!a.encours) return { c: "vert", i: "fait" }
+  return teinte(a.encours.nom, a.etapes.indexOf(a.encours))
+}
 
 const section = (titre, contenu, compte = "") => (contenu ? `<div class="groupe"><div class="groupe-titre">${titre}${compte ? `<span>${compte}</span>` : ""}</div>${contenu}</div>` : "")
 const repli = (s, cle, titre, contenu) =>
@@ -117,12 +129,25 @@ export const vueBientot = () => '<div class="carte"><div class="titre-carte">Pre
 
 // ─── Aujourd'hui ─────────────────────────────────────────────────────────────
 
-function carteHero(s, nombre) {
+/** Une tuile de couleur avec un grand chiffre, comme sur la planche. Le chiffre monte depuis zéro à l'arrivée sur l'écran. */
+export const tuile = ({ couleur, nom, ico, valeur, suffixe = "", sur = "", detail = "", action = "" }) =>
+  `<${action ? `button ${action}` : "div"} class="tuile-chiffre ${couleur}"><span class="haut">${nom}<span class="rond">${icone(I[ico], 18)}</span></span><span><span class="valeur"><span data-compte="${valeur}" data-suffixe="${suffixe}">${Number(valeur).toLocaleString("fr-FR")}${suffixe}</span>${sur ? `<small>${sur}</small>` : ""}</span>${detail ? `<span class="detail">${detail}</span>` : ""}</span></${action ? "button" : "div"}>`
+
+function carteHero(s, nombre, j) {
   const reste = nombre ? `${nombre} chose${nombre > 1 ? "s" : ""} à faire.` : "rien d'urgent."
+  const c = chiffresSuivi(s.donnees.prospects, s.aujourdhui)
+  const prochain = j.rdv.find((r) => r.debut) || j.rdv[0]
+  const noter = aNoter(s.donnees.prospects).length
   return `<div class="carte hero">
-    <div class="hero-texte"><div class="surtitre">${esc(dateLongue(s.aujourdhui))}</div><h1 class="grand">${salut(s)}<b>${reste}</b></h1></div>
-    <div class="scene compacte"><div class="mascotte-slot"></div>${s.agent.etat === "dort" ? '<div class="zzz"><i>z</i><i>z</i><i>Z</i></div>' : ""}</div>
-    <div class="hero-bulle" id="bulle-agent">${s.phrase}</div>
+    <div class="surtitre">${esc(dateLongue(s.aujourdhui))}</div>
+    <h1 class="grand">${salut(s)}<b>${reste}</b></h1>
+    <div class="hero-agent"><span class="rond">${icone(I["agent:plein"], 20)}</span><p>${s.phrase}</p></div>
+    <div class="tuiles-chiffres">
+      ${tuile({ couleur: "citron", nom: "À faire", ico: "liste", valeur: j.dues.length, detail: j.dues.length ? "aujourd'hui ou en retard" : "rien en retard" })}
+      ${tuile({ couleur: "lilas", nom: "Rendez-vous", ico: "agenda", valeur: j.rdv.length, detail: prochain ? `${prochain.debut ? `à ${esc(prochain.debut)}` : "aujourd'hui"}` : "aucun aujourd'hui", action: 'data-action="vue" data-valeur="agenda"' })}
+      ${tuile({ couleur: "orange", nom: "À noter", ico: "prospects", valeur: noter, detail: noter ? "prospects de l'agent" : "tout est noté", action: 'data-action="vue" data-valeur="prospects"' })}
+      ${tuile({ couleur: "noir", nom: "Contacts", ico: "message", valeur: c.contactsSemaine, sur: `/${s.objectif}`, detail: "cette semaine" })}
+    </div>
   </div>`
 }
 
@@ -170,8 +195,8 @@ export function vueAujourdhui(s) {
   const bas = energie(s.donnees.journal, s.donnees.reglages).pct < 0.25
   return `<div class="grille">
     ${carteInstaller(s)}
-    <div class="col-7 pile fondue">${carteHero(s, aFaire(s))}${espace ? carteJournee(s, j, rappels) : ""}${carteTodo(s)}</div>
-    <div class="col-5 pile fondue">${espace ? carteAbsence(s) : vueBientot()}${bas ? carteEnergie(s) : ""}${carteSemaine(s)}${carteCoupDeCoeur(s)}</div>
+    <div class="col-7 pile fondue">${carteHero(s, aFaire(s), j)}${espace ? carteJournee(s, j, rappels) : ""}${carteTodo(s)}</div>
+    <div class="col-5 pile fondue">${espace ? carteAbsence(s) : vueBientot()}${bas ? carteEnergie(s) : ""}${carteCoupDeCoeur(s)}</div>
   </div>`
 }
 
@@ -183,11 +208,15 @@ function carteProjet(p, s) {
   const a = E.avancement(s.donnees.espace, p.id)
   const reste = E.resteAEncaisser(p, s.donnees.prospects)
   const i = a.encours ? a.etapes.indexOf(a.encours) : -1
-  return `<button class="carte projet ${etatVente(p)}" data-action="projet" data-id="${esc(p.id)}">
-    <span class="projet-haut"><span class="projet-nom">${esc(p.nom)}</span>${p.qui ? avatar(p.qui, "petit") : ""}</span>${p.client ? `<span class="prospect-lieu">${esc(p.client)}</span>` : ""}
-    ${progres(a, etatVente(p))}
-    <span class="projet-suite">${!a.total ? "Pas encore de tâche." : a.prochaine ? `${i >= 0 ? `<span class="projet-etape">Étape ${i + 1} sur ${a.etapes.length} · <b>${esc(a.encours.nom)}</b></span>` : "<b>À faire</b> · "}${esc(a.prochaine.titre)}` : "Toutes les tâches sont faites."}</span>
-    <span class="puces">${balle(p, s)}${p.echeance ? `<span class="puce">Livraison ${echeance(p.echeance, s.aujourdhui)}</span>` : ""}${reste ? `<span class="puce vert">${euros(reste)} à encaisser</span>` : ""}</span>
+  const t = teinteProjet(a)
+  const haut = !a.total ? "Pas encore de tâche" : i >= 0 ? `Étape ${i + 1} sur ${a.etapes.length}` : "Tout est fait"
+  const points = a.etapes.map((e, k) => (k === i ? `<span class="ici">${icone(I[teinte(e.nom, k).i], 15)}${esc(e.nom)}</span>` : `<i class="${e.total && e.faites === e.total ? "fait" : ""}" title="${esc(e.nom)}"></i>`)).join("")
+  return `<button class="carte projet teinte ${t.c}" data-action="projet" data-id="${esc(p.id)}">
+    <span class="projet-haut"><span class="puce blanche">${haut}</span>${p.qui ? avatar(p.qui, "petit") : ""}</span>
+    <span><span class="projet-nom">${esc(p.nom)}</span>${p.client ? `<span class="prospect-lieu">${esc(p.client)}</span>` : ""}</span>
+    ${a.etapes.length ? `<span class="points">${points}</span>` : ""}
+    ${a.prochaine ? `<span class="projet-suite"><small>Prochaine tâche</small>${esc(a.prochaine.titre)}</span>` : ""}
+    <span class="puces">${balle(p, s)}${p.echeance ? `<span class="puce">${icone(I.livraison, 14)} ${echeance(p.echeance, s.aujourdhui)}</span>` : ""}${reste ? `<span class="puce">${icone(I.euro, 14)} ${euros(reste)} à encaisser</span>` : ""}</span>
   </button>`
 }
 
@@ -205,12 +234,11 @@ function carteResultats(s) {
   const retours = avec(5).length // le client a répondu à l'e-mail (jalon 5)
   const vendus = avec(6) // le site est vendu (jalon 6)
   const caVendu = vendus.reduce((n, p) => n + (Number(p.montant) || 0), 0)
-  const tuile = (titre, valeur, detail, couleur = "") => `<div class="stat-projet"><div class="surtitre">${titre}</div><div class="valeur" ${couleur ? `style="color:${couleur}"` : ""}>${valeur}</div><div class="detail">${detail}</div></div>`
-  return `<div class="stats-projets" aria-label="Résultats de la prospection">
-    ${tuile("Sites envoyés", envoyes, developpes ? `sur ${developpes} site${developpes > 1 ? "s" : ""} développé${developpes > 1 ? "s" : ""}` : "aucun site développé pour l'instant")}
-    ${tuile("Retours clients", retours, envoyes >= 10 ? `${Math.round((retours / envoyes) * 100)} % des sites envoyés` : `sur ${pluriel(envoyes, "site")} envoyé${envoyes > 1 ? "s" : ""}`)}
-    ${tuile("Sites vendus", vendus.length, vendus.length ? `${euros(caVendu)} vendus` : "pas encore de vente", "var(--vert)")}
-    ${tuile("CA potentiel", euros(potentiel), `${euros(c.enJeu)} en discussion · ${euros(signeEnCours)} en projets`, "var(--bleu-texte)")}
+  return `<div class="stats-projets tuiles-chiffres" aria-label="Résultats de la prospection">
+    ${tuile({ couleur: "bleu", nom: "Sites envoyés", ico: "envoi", valeur: envoyes, detail: developpes ? `sur ${developpes} site${developpes > 1 ? "s" : ""} développé${developpes > 1 ? "s" : ""}` : "aucun site développé pour l'instant" })}
+    ${tuile({ couleur: "lilas", nom: "Retours clients", ico: "message", valeur: retours, detail: envoyes >= 10 ? `${Math.round((retours / envoyes) * 100)} % des sites envoyés` : `sur ${pluriel(envoyes, "site")} envoyé${envoyes > 1 ? "s" : ""}` })}
+    ${tuile({ couleur: "vert", nom: "Sites vendus", ico: "balle", valeur: vendus.length, detail: vendus.length ? `${euros(caVendu)} vendus` : "pas encore de vente" })}
+    ${tuile({ couleur: "noir", nom: "CA potentiel", ico: "euro", valeur: potentiel, suffixe: " €", detail: `${euros(c.enJeu)} en discussion · ${euros(signeEnCours)} en projets` })}
   </div>`
 }
 
@@ -338,7 +366,7 @@ function teteProjet(p, s, a, etapes, i) {
   const n = p.echeance ? ecartJours(s.aujourdhui, p.echeance) : 0
   const chiffre = (classe, valeur, nom) => `<div class="chiffre ${classe}"><b>${valeur}</b><span>${nom}</span></div>`
   const pct = a.total ? Math.round((a.faites / a.total) * 100) : 0
-  return `<div class="carte projet-tete ${etatVente(p)}">
+  return `<div class="carte projet-tete">
     <div class="projet-tete-haut">
       <div class="projet-tete-titre">
         <label class="titre-projet" title="Clique pour changer le nom du projet">
@@ -348,14 +376,15 @@ function teteProjet(p, s, a, etapes, i) {
         ${sous.length ? `<p class="sous">${esc(sous.join(" · "))}</p>` : ""}
       </div>
       <div class="chiffres">
-        ${chiffre("bleu", `${a.faites}<small>/${a.total}</small>`, a.total ? `tâches faites · ${pct} %` : "tâches")}
+        ${chiffre("citron", `${a.faites}<small>/${a.total}</small>`, a.total ? `tâches faites · ${pct} %` : "tâches")}
         ${chiffre(vendu ? "vert" : "lilas", p.montant ? esc(euros(p.montant)) : "—", vendu ? (Number(p.encaisse) ? `vendu · ${esc(euros(p.encaisse))} reçus` : "vendu") : "possible")}
-        ${chiffre(!p.echeance ? "pointille" : n < 0 ? "rouge" : n <= 7 ? "jaune" : "", !p.echeance ? "—" : n === 0 ? "Jour J" : n > 0 ? `J-${n}` : `J+${-n}`, p.echeance ? `livraison · ${esc(dateCourte(p.echeance))}` : "livraison")}
+        ${chiffre(!p.echeance ? "pointille" : n < 0 ? "rouge" : n <= 7 ? "jaune" : "orange", !p.echeance ? "—" : n === 0 ? "Jour J" : n > 0 ? `J-${n}` : `J+${-n}`, p.echeance ? `livraison · ${esc(dateCourte(p.echeance))}` : "livraison")}
       </div>
     </div>
-    ${etapes.length ? `<div class="parcours-barre">${etapes.map((e, k) => {
-      const etat = e.total && e.faites === e.total ? "fini" : k === i ? "encours" : ""
-      return `<button class="pb ${etat}" data-action="etape-voir" data-valeur="${esc(e.nom)}" title="${esc(e.nom)} : ${e.faites}/${e.total}" aria-label="Étape ${k + 1}, ${esc(e.nom)} : ${e.faites} sur ${e.total}"><i><b style="width:${e.total ? (e.faites / e.total) * 100 : 0}%"></b></i><span>${etat === "fini" ? icone(I.coche, 11) : ""}${esc(e.nom)}</span></button>`
+    ${etapes.length ? `<div class="pastilles">${etapes.map((e, k) => {
+      const etat = e.total && e.faites === e.total ? "fait" : k === i ? "ici" : ""
+      const lien = k ? `<i class="lien ${etat === "fait" || k <= i ? "fait" : ""}" aria-hidden="true"></i>` : ""
+      return `${lien}<button class="p ${etat}" data-action="etape-voir" data-valeur="${esc(e.nom)}" data-nom="${esc(e.nom)} · ${e.faites}/${e.total}" aria-label="Étape ${k + 1}, ${esc(e.nom)} : ${e.faites} sur ${e.total}">${etat === "fait" ? icone(I.coche, 15) : icone(I[teinte(e.nom, k).i], 17)}${etat === "ici" ? `<b>${esc(e.nom)}</b>` : ""}</button>`
     }).join("")}</div>
     <p class="pb-texte">${i >= 0 ? `Étape ${i + 1} sur ${etapes.length} · <b>${esc(etapes[i].nom)}</b>` : "Toutes les étapes sont faites"}</p>` : ""}
     <div class="balle-ligne"><span class="etiquette">La balle est chez</span>${segment("projets", p, "balle", [["Martin", "Martin"], ["Nino", "Nino"], ["Client", "le client"]])}<span class="sous">${p.balleDepuis ? `depuis ${depuisBalle(p, s.aujourdhui) ? pluriel(depuisBalle(p, s.aujourdhui), "jour") : "aujourd'hui"}` : ""}</span></div>
@@ -478,7 +507,7 @@ export function listeNotes(s) {
     .map((n) => {
       const c = casesDe(n.texte)
       const quand = n.modifieLe || n.creeLe
-      return `<button class="note-ligne ${s.note === n.id ? "actif" : ""}" data-action="note" data-id="${esc(n.id)}"><b>${n.epingle ? `<span class="epingle">${icone(I.epingle, 14)}</span>` : ""}${esc(n.titre || "Sans titre")}</b><span>${esc(extrait(n.texte) || "Note vide")}</span><small>${[nomProjet(s, n.projet), c.total ? `${c.faites}/${c.total} ☑` : "", `${n.modifiePar || n.auteur} ${ilYa(jourParis(new Date(quand)), s.aujourdhui)}`].filter(Boolean).map(esc).join(" · ")}</small></button>`
+      return `<button class="note-ligne ${s.note === n.id ? "actif" : ""}" data-action="note" data-id="${esc(n.id)}"><b>${n.epingle ? `<span class="epingle">${icone(I.epingle, 14)}</span>` : ""}${esc(n.titre || "Sans titre")}</b><span>${esc(extrait(n.texte) || "Note vide")}</span><small>${[nomProjet(s, n.projet), c.total ? `${c.faites}/${c.total} cases` : "", `${n.modifiePar || n.auteur} ${ilYa(jourParis(new Date(quand)), s.aujourdhui)}`].filter(Boolean).map(esc).join(" · ")}</small></button>`
     })
     .join("") || '<p class="vide">Aucune note ici.</p>'
 }

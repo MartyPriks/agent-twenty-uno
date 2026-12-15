@@ -10,7 +10,7 @@ import { ajoutCompris, ajoutLu, brouillonRelais, listeNotes, resultats } from ".
 
 const $ = (sel) => document.querySelector(sel)
 
-export function actionsEspace({ s, rendre, rendreFiche, toast, aller, mascotte }) {
+export function actionsEspace({ s, rendre, rendreFiche, toast, aller }) {
   const espace = () => s.donnees.espace
   const trouver = (table, id) => espace()[table].find((x) => x.id === id)
   const prospect = (id) => s.donnees.prospects.find((x) => x.id === id)
@@ -239,11 +239,10 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, mascotte }
       // Le site est vendu : on fête ça.
       if (p && avant < E.JALONS.length && E.niveau(p) === E.JALONS.length) {
         pluieDeBillets(r.left + r.width / 2, r.top + r.height / 2)
-        return toast("Bravo, site vendu ! 🎉", annuler)
+        return toast("Bravo, site vendu !", annuler)
       }
-      mascotte()?.saute(0.6)
       const etape = p && t.etape && E.avancement(espace(), p.id).etapes.find((e) => e.nom === t.etape)
-      toast(etape && etape.faites === etape.total ? `Étape « ${t.etape} » terminée 👏` : "Fait !", annuler)
+      toast(etape && etape.faites === etape.total ? `Étape « ${t.etape} » terminée, bravo !` : "Fait !", annuler)
     },
     /** Monte ou descend une tâche dans son étape. */
     "t-deplacer"(el) {
@@ -323,7 +322,6 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, mascotte }
       const p = trouver("projets", el.dataset.id)
       const fini = !p.termineLe
       E.ecrire("projets", p.id, { termineLe: fini ? s.aujourdhui : "" }, { trace: fini ? `a terminé le projet ${p.nom}` : `a rouvert le projet ${p.nom}` })
-      if (fini) mascotte()?.fete()
       fini ? aller("projets") : rendre()
       const reste = E.resteAEncaisser(p, s.donnees.prospects)
       if (fini) toast(reste ? `Bravo ! Il reste ${euros(reste)} à encaisser.` : "Bravo à vous deux !")

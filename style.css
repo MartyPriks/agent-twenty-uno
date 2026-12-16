@@ -1903,7 +1903,7 @@ button.tm-lproj:hover { background: var(--fond); }
 .tm-f-haut .proj { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 14px; border-radius: 999px; background: var(--nuit-2); font-size: 13px; color: var(--nuit-texte); min-width: 0; }
 .tm-f-haut .rond { background: var(--nuit-2); color: #fff; box-shadow: none; }
 .tm-f-corps { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; }
-.tm-f-corps .tache { font-size: clamp(21px, 3vw, 28px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
+.tm-f-corps .tm-f-tache { font-size: clamp(21px, 3vw, 28px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
 .tm-f-corps .grand { font-size: clamp(80px, 16vw, 140px); font-weight: 800; letter-spacing: -0.05em; color: var(--citron); font-variant-numeric: tabular-nums; line-height: 1; margin: 12px 0 4px; }
 .tm-f-corps .grand.blanc { color: #fff; }
 .tm-f-corps .grand svg { color: var(--citron); }
@@ -1942,3 +1942,6 @@ body.en-focus { overflow: hidden; }
 .tm-fait .ok { width: 24px; height: 24px; border-radius: 50%; background: var(--citron); display: grid; place-items: center; flex: none; }
 .tm-fait:hover { background: var(--citron); }
 @media (max-width: 760px) { .tm-fait { flex-wrap: wrap; gap: 2px 10px; } .tm-fait .h { width: 100%; flex-direction: row; gap: 8px; align-items: baseline; } }
+
+/* La corbeille d'une ligne de la prospection du jour : en haut à droite, à l'écart des autres boutons. */
+.tache .todo-retirer { width: 40px; height: 40px; flex: none; margin: -9px -6px 0 -8px; color: var(--doux); background: transparent; box-shadow: none; }

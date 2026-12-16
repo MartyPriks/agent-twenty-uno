@@ -159,13 +159,17 @@ function radar(s) {
   </div>`
 }
 
+/** Les statuts d'un prospect qu'on ne démarche plus. */
+export const PERDUS = ["Perdu", "Ne plus contacter"]
+
 /** Le prospect dont parle une tâche de l'agent (son nom est dans la phrase). */
 export const prospectDeTache = (prospects, t) => prospects.filter((p) => p.nom.length > 3 && String(t.action).toLowerCase().includes(p.nom.toLowerCase())).sort((a, b) => b.nom.length - a.nom.length)[0]
 
 /** La prospection du jour, préparée par l'agent. « Je m'en occupe » évite d'écrire à deux au même prospect. */
 export function carteTodo(s) {
   const todo = s.donnees.todo
-  const taches = todo?.taches || []
+  // On cache ce qui a été mis à la corbeille, et ce qui parle d'un prospect perdu (son projet a été supprimé, par exemple).
+  const taches = (todo?.taches || []).filter((t) => !t.retire && !PERDUS.includes(prospectDeTache(s.donnees.prospects, t)?.statut))
   const lignes = taches
     .map((t) => {
       const p = prospectDeTache(s.donnees.prospects, t)
@@ -185,6 +189,7 @@ export function carteTodo(s) {
           </div>`}
         </div>
         ${pris ? `<span class="pris">${avatar(p.qui, "petit")}${t.fait ? "" : `${p.qui === s.moi ? "Toi" : esc(p.qui)}`}</span>` : ""}
+        ${t.fait ? "" : `<button class="rond mini-rond todo-retirer" data-action="todo-retirer" data-index="${t.index}" title="Pas pour l'instant" aria-label="Retirer pour l'instant : ${esc(t.action)}">${I.corbeille}</button>`}
       </div>`
     })
     .join("")
@@ -192,7 +197,7 @@ export function carteTodo(s) {
   return `<div class="carte todo">
     <div class="surtitre">La prospection du jour<span>${taches.length ? `${faites}/${taches.length}` : ""}</span></div>
     ${todo?.resume ? `<p class="sous" style="margin-bottom:6px">${esc(todo.resume)}</p>` : ""}
-    ${lignes || '<p class="vide">Rien de prévu. La liste arrive le lundi, le mercredi et le vendredi matin avec la tournée de l\'agent.</p>'}
+    ${lignes || (todo?.taches?.length ? '<p class="vide">Tout est fait ou mis de côté. La suite arrive avec la prochaine tournée de l\'agent.</p>' : '<p class="vide">Rien de prévu. La liste arrive le lundi, le mercredi et le vendredi matin avec la tournée de l\'agent.</p>')}
     ${todo?.conseil ? `<div class="conseil">${I.eclair}<span>${esc(todo.conseil)}</span></div>` : ""}
   </div>`
 }

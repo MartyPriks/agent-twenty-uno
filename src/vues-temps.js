@@ -505,16 +505,16 @@ export function vueFocus(s, f) {
   const ensuite = t ? E.tachesDe(s.donnees.espace, t.projet).filter((y) => !y.faitLe && y.id !== t.id && (y.etape || "") === (t.etape || "")).slice(0, 2) : []
   const haut = `<div class="tm-f-haut"><span class="proj">${carre(s, x.projet)}${esc([nomProjet(s, x.projet), t?.etape].filter(Boolean).join(" · "))}</span><button class="rond" data-action="tm-focus-quitter" aria-label="Quitter le focus" title="Quitter le focus (le timer continue)">${I.fermer}</button></div>`
   if (f.phase === "travail")
-    return `${haut}<div class="tm-f-corps"><p class="tache">${esc(titreDe(s, x))}</p><div class="grand" id="tm-focus-reste">${T.chrono(reste)}</div><span class="sous-f">Session ${f.session} sur ${f.total} · pause dans <span id="tm-focus-min">${Math.ceil(reste / T.MIN)}</span> min</span>${sessions}</div>
+    return `${haut}<div class="tm-f-corps"><p class="tm-f-tache">${esc(titreDe(s, x))}</p><div class="grand" id="tm-focus-reste">${T.chrono(reste)}</div><span class="sous-f">Session ${f.session} sur ${f.total} · pause dans <span id="tm-focus-min">${Math.ceil(reste / T.MIN)}</span> min</span>${sessions}</div>
       ${ensuite.length ? `<div class="tm-ensuite"><b>Ensuite dans cette étape</b>${ensuite.map((y) => `<div>${esc(y.titre)}</div>`).join("")}</div>` : ""}
       <div class="tm-f-boutons"><button data-action="tm-focus-pause" aria-label="Prendre la pause maintenant" title="Pause">${PAUSE}</button>${t ? `<button class="citron" data-action="tm-focus-terminer">${icone(I.coche, 18)} Tâche terminée</button>` : ""}<button data-action="tm-arreter" aria-label="Arrêter le timer" title="Arrêter">${STOP}</button></div>`
   if (f.phase === "pause")
-    return `${haut}<div class="tm-f-corps"><p class="tache">Lève-toi, bois un verre d'eau</p><div class="grand blanc" id="tm-focus-reste">${T.chrono(reste)}</div><span class="sous-f">Le timer de la tâche est en pause</span>${sessions}</div>
+    return `${haut}<div class="tm-f-corps"><p class="tm-f-tache">Lève-toi, bois un verre d'eau</p><div class="grand blanc" id="tm-focus-reste">${T.chrono(reste)}</div><span class="sous-f">Le timer de la tâche est en pause</span>${sessions}</div>
       <div class="tm-f-boutons"><button class="citron" data-action="tm-focus-reprendre">Reprendre maintenant</button></div>`
   if (f.phase === "reprise")
-    return `${haut}<div class="tm-f-corps"><p class="tache">La pause est finie</p><div class="grand">${icone(LIRE, 64)}</div><span class="sous-f">Session ${f.session + 1} sur ${f.total} : ${esc(titreDe(s, x))}</span>${sessions}</div>
+    return `${haut}<div class="tm-f-corps"><p class="tm-f-tache">La pause est finie</p><div class="grand">${icone(LIRE, 64)}</div><span class="sous-f">Session ${f.session + 1} sur ${f.total} : ${esc(titreDe(s, x))}</span>${sessions}</div>
       <div class="tm-f-boutons"><button class="citron" data-action="tm-focus-reprendre">C'est reparti</button></div>`
-  return `${haut}<div class="tm-f-corps"><p class="tache">${f.total} sessions, bravo</p><div class="grand">${icone(I.coche, 64)}</div><span class="sous-f">${esc(titreDe(s, x))}</span>${sessions}</div>
+  return `${haut}<div class="tm-f-corps"><p class="tm-f-tache">${f.total} sessions, bravo</p><div class="grand">${icone(I.coche, 64)}</div><span class="sous-f">${esc(titreDe(s, x))}</span>${sessions}</div>
     <div class="tm-f-boutons"><button data-action="tm-focus-encore">Encore une</button>${t ? `<button class="citron" data-action="tm-focus-terminer">${icone(I.coche, 18)} Tâche terminée</button>` : ""}<button data-action="tm-arreter" aria-label="Arrêter le timer">${STOP}</button></div>`
 }
 

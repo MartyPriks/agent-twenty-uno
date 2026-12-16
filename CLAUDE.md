@@ -61,7 +61,8 @@ Ce que le script sait enregistrer (`app_ecrire`) :
 - `projets.etape` ne sert plus qu'aux anciens projets : le nombre de jalons cochés à la main avant les parcours (0 à 6). Le niveau de vente se calcule avec les tâches cochées, et ne descend jamais sous cet ancien nombre.
 - Le temps : `projets.suiviTemps` (« non » pour couper le timer d'un projet), `projets.facturation` (« forfait » ou « heure »), `projets.tauxHeure` (en €), `taches.prevu` (en minutes). Le calcul est dans `src/temps.js`, les écrans dans `src/vues-temps.js`, les actions dans `src/actions-temps.js`.
 - Tout est enregistré en texte, 45 000 caractères au plus par champ. Supprimer = remplir `supprimeLe` : la ligne reste dans le tableau.
-- Les autres actions (`app_lire`, `app_vu`, `app_noter`, `app_fait`, `app_rappel…`, `app_consigne…`, `app_credits`) sont imitées dans `src/demo.js`.
+- Les autres actions (`app_lire`, `app_vu`, `app_noter`, `app_fait`, `app_retirer`, `app_rappel…`, `app_consigne…`, `app_credits`) sont imitées dans `src/demo.js`.
+- La prospection du jour : `app_retirer` met une ligne de côté pour vous deux jusqu'à la prochaine tournée de l'agent. Les lignes d'un prospect « Perdu » ou « Ne plus contacter » sont cachées, et supprimer un projet venu de l'agent passe son prospect en « Perdu » (Annuler remet tout).
 - L'idée a besoin d'un nouveau champ, d'une nouvelle table ou d'une nouvelle action ? Cherche d'abord si un champ existant suffit. Sinon, prépare-la en démo, **ne la publie pas**, et écris un court message à envoyer à Martin : ce que fait la nouveauté, la table, le champ, un exemple de valeur. Son Claude met le script à jour, et on publie ensuite.
 - L'agent de prospection (celui qui cherche les prospects et envoie l'e-mail du matin) est un autre projet, chez Martin.
 

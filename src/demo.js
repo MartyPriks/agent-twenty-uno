@@ -210,6 +210,10 @@ export const demo = {
       todo.taches[d.index].fait = d.fait
       return { ok: true }
     }
+    if (action === "app_retirer") {
+      todo.taches[d.index].retire = Boolean(d.retire)
+      return { ok: true }
+    }
     if (action === "app_consigne") {
       consignes.push({ "ID": "c" + Date.now(), "Date": `${jour(0)} ${new Date().toTimeString().slice(0, 5)}`, "Auteur": d.auteur, "Texte": d.texte, "Statut": "Active", "Lue le": "", "Réponse": "" })
       return { ok: true, consignes: structuredClone(consignes) }

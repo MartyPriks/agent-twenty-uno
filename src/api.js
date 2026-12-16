@@ -161,6 +161,8 @@ export async function noter(id, changements) {
 }
 
 export const cocherTache = (index, fait) => appeler("app_fait", { index, fait })
+/** Retire une ligne de la prospection du jour pour vous deux, jusqu'à la prochaine tournée de l'agent. */
+export const retirerTache = (index, retire) => appeler("app_retirer", { index, retire })
 export const ajouterConsigne = async (texte, auteur) => (await appeler("app_consigne", { texte, auteur })).consignes.map(versConsigne)
 export const retirerConsigne = async (id) => (await appeler("app_consigne_retirer", { id })).consignes.map(versConsigne)
 export const recharger = async (credits) => (await appeler("app_credits", { credits })).reglages

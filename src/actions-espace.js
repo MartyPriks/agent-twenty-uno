@@ -11,7 +11,7 @@ import { ajoutCompris, ajoutLu, brouillonRelais, listeNotes, resultats } from ".
 
 const $ = (sel) => document.querySelector(sel)
 
-export function actionsEspace({ s, rendre, rendreFiche, toast, aller, temps }) {
+export function actionsEspace({ s, rendre, rendreFiche, toast, aller, temps, modifierProspect }) {
   const espace = () => s.donnees.espace
   const trouver = (table, id) => espace()[table].find((x) => x.id === id)
   const prospect = (id) => s.donnees.prospects.find((x) => x.id === id)
@@ -358,18 +358,24 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, temps }) {
       const { table, id } = el.dataset
       const o = trouver(table, id)
       if (!o) return
-      if (table === "projets" && !confirm(`Supprimer le projet « ${o.nom} » et le retirer pour vous deux ?`)) return
+      // Un projet venu de l'agent : le prospect passe en « Perdu », pour que l'agent et la prospection du jour l'oublient.
+      const venu = table === "projets" && o.prospect ? prospect(o.prospect) : null
+      const perdu = venu && !["Signé", "Perdu", "Ne plus contacter"].includes(venu.statut) ? venu : null
+      if (table === "projets" && !confirm(`Supprimer le projet « ${o.nom} » et le retirer pour vous deux ?${perdu ? `\n\nLe prospect passera en « Perdu » : l'agent ne le proposera plus.` : ""}`)) return
       if (table === "notes") {
         noteModifiee = noteModifiee?.id === id ? null : noteModifiee
         s.note = ""
       }
       E.supprimer(table, id, table === "projets" ? `a supprimé le projet ${o.nom}` : table === "notes" ? `a supprimé la note « ${o.titre || "Sans titre"} »` : table === "agenda" ? `a annulé le rendez-vous « ${o.titre} »` : "")
       s.feuille = null
+      const statutAvant = perdu?.statut
+      if (perdu) modifierProspect(perdu.id, { statut: "Perdu" })
       table === "projets" ? aller("projets") : rendre()
-      toast("Supprimé", {
+      toast(perdu ? `Supprimé. ${perdu.nom} passe en « Perdu ».` : "Supprimé", {
         nom: "Annuler",
         faire() {
           E.restaurer(table, o)
+          if (perdu) modifierProspect(perdu.id, { statut: statutAvant })
           if (table === "notes") s.note = id
           rendre()
         },

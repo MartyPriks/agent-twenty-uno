@@ -360,6 +360,24 @@ const actions = {
     const p = prospect(el.dataset.id)
     modifier(p.id, { qui: p.qui === el.dataset.valeur ? "" : el.dataset.valeur })
   },
+  async "todo-retirer"(el) {
+    const i = Number(el.dataset.index)
+    const t = s.donnees.todo?.taches.find((x) => x.index === i)
+    if (!t) return
+    const changer = async (retire) => {
+      t.retire = retire
+      rendre()
+      try {
+        await api.retirerTache(i, retire)
+      } catch (e) {
+        t.retire = !retire
+        rendre()
+        toast(`Pas enregistré : ${e.message}`)
+      }
+    }
+    changer(true)
+    toast("Mis de côté jusqu'à la prochaine tournée", { nom: "Annuler", faire: () => changer(false) })
+  },
   async tache(el) {
     const i = Number(el.dataset.index)
     const t = s.donnees.todo?.taches.find((x) => x.index === i)
@@ -567,7 +585,7 @@ const actions = {
 }
 
 const temps = actionsTemps({ s, rendre, rendreFiche, toast, aller, agir: (nom, el) => actions[nom](el) })
-const espaceTravail = actionsEspace({ s, rendre, rendreFiche, toast, aller, temps })
+const espaceTravail = actionsEspace({ s, rendre, rendreFiche, toast, aller, temps, modifierProspect: modifier })
 Object.assign(actions, espaceTravail.actions, temps.actions)
 brancherGlisser({ ranger: espaceTravail.ranger, deplacer: (id, sens) => actions["t-deplacer"]({ dataset: { id, valeur: sens } }) })
 brancher({ donnees: () => s.donnees, moi: () => s.moi, etat: rendreDoux, toast, conflit: espaceTravail.conflit })

@@ -1,6 +1,7 @@
 // L'app de Twenty Uno : l'espace de travail à deux et l'agent de prospection. État, affichage et actions.
 
 import { actionsEspace } from "./actions-espace.js"
+import { actionsProspection } from "./actions-prospection.js"
 import { actionsTemps } from "./actions-temps.js"
 import * as api from "./api.js"
 import { brancher, enAttente, rejouer, nombreEnvois } from "./espace.js"
@@ -39,6 +40,8 @@ const s = {
   tempsPeriode: localStorage.getItem("agent-temps-periode") || "semaine",
   tempsQui: "tous",
   tempsDecalage: 0,
+  // La page Projets : les prospects (avant leur oui), les vrais projets, ou les archives.
+  projetsOnglet: localStorage.getItem("agent-projets-onglet") || "prospection",
   ouverts: {}, // ce qui est déplié
   etapesVides: {}, // par projet : les étapes ajoutées qui attendent leur première tâche
   journalOuvert: null,
@@ -243,6 +246,8 @@ async function chargerDonnees(silencieux = false) {
     s.donnees = donnees
     s.erreur = ""
     setTimeout(() => temps.verifierOubli(), 600)
+    // Les projets d'avant qui sont encore des prospects passent en prospection (une fois, avec « Annuler »).
+    if (donnees.espace) prospection.convertirAuto()
   } catch (e) {
     s.erreur = e.message === "Failed to fetch" ? "Pas de connexion au tableau. Vérifiez Internet, puis actualisez." : e.message
     if (!silencieux) console.error(e)
@@ -585,8 +590,9 @@ const actions = {
 }
 
 const temps = actionsTemps({ s, rendre, rendreFiche, toast, aller, agir: (nom, el) => actions[nom](el) })
-const espaceTravail = actionsEspace({ s, rendre, rendreFiche, toast, aller, temps, modifierProspect: modifier })
-Object.assign(actions, espaceTravail.actions, temps.actions)
+const prospection = actionsProspection({ s, rendre, rendreFiche, toast, aller, modifierProspect: modifier })
+const espaceTravail = actionsEspace({ s, rendre, rendreFiche, toast, aller, temps, modifierProspect: modifier, prospection })
+Object.assign(actions, espaceTravail.actions, temps.actions, prospection.actions)
 brancherGlisser({ ranger: espaceTravail.ranger, deplacer: (id, sens) => actions["t-deplacer"]({ dataset: { id, valeur: sens } }) })
 brancher({ donnees: () => s.donnees, moi: () => s.moi, etat: rendreDoux, toast, conflit: espaceTravail.conflit })
 

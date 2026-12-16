@@ -1945,3 +1945,91 @@ body.en-focus { overflow: hidden; }
 
 /* La corbeille d'une ligne de la prospection du jour : en haut à droite, à l'écart des autres boutons. */
 .tache .todo-retirer { width: 40px; height: 40px; flex: none; margin: -9px -6px 0 -8px; color: var(--doux); background: transparent; box-shadow: none; }
+
+/* ─── La prospection : avant le oui d'un prospect (src/vues-prospection.js) ─── */
+.pr-tete .pr-onglets { margin-left: auto; }
+.pr-onglets button { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 14px; }
+.pr-onglets em { font-style: normal; font-size: 11.5px; font-weight: 800; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center; background: var(--fond); color: var(--encre); transition: background-color 0.3s var(--douceur); }
+.pr-onglets button.actif em { background: var(--citron); }
+.pr-tete h2.section { white-space: nowrap; }
+@media (max-width: 760px) {
+  .tete.pr-tete { flex-wrap: wrap; }
+  .pr-tete .pr-onglets { order: 3; flex-basis: 100%; margin: 4px 0 0; display: flex; }
+  .pr-tete .pr-onglets button { flex: 1; justify-content: center; padding: 0 6px; font-size: 13px; }
+}
+/* Sur téléphone, le + flottant suffit pour ajouter. */
+@media (max-width: 520px) { .pr-tete > .bouton { display: none; } }
+
+/* Les cartes des prospects : blanches, un contour orange quand il faut relancer ou décider aujourd'hui. */
+.pr-carte { display: flex; flex-direction: column; align-items: stretch; gap: 12px; text-align: left; min-height: 236px; transition: transform 0.45s var(--douceur); }
+.pr-carte:hover { transform: translateY(-4px); }
+.pr-carte.urgent { box-shadow: inset 0 0 0 2px var(--orange-vif); }
+.pr-carte-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pr-carte-h .puce { background: #fff; box-shadow: inset 0 0 0 1.5px var(--ligne); color: var(--encre); }
+.pr-carte .projet-nom { display: block; font-size: 22px; font-weight: 750; letter-spacing: -0.03em; }
+.pr-carte .prospect-lieu { display: block; margin: 2px 0 0; color: var(--doux); }
+.pr-frise { display: flex; gap: 4px; }
+.pr-frise i { height: 8px; flex: 1; border-radius: 999px; background: var(--fond); }
+.pr-frise i.ok { background: var(--encre); }
+.pr-frise i.ici { background: var(--citron-fort); }
+.pr-carte .projet-suite small { display: block; font-size: 12px; color: var(--doux); }
+.pr-carte .projet-suite { color: var(--encre); font-weight: 600; font-size: 15px; }
+.pr-detail { display: block; color: var(--doux); font-weight: 400; font-size: 13.5px; margin-top: 2px; }
+.pr-carte .puces { margin-top: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Les archives */
+.pr-archives { padding-top: 6px; padding-bottom: 6px; }
+.pr-arch, .pr-decide { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--ligne); }
+.pr-arch:first-child, .pr-decide:first-of-type { border-top: 0; }
+.pr-arch-nom { flex: 1; min-width: 0; text-align: left; display: flex; flex-direction: column; gap: 2px; min-height: 40px; justify-content: center; }
+.pr-arch-nom b { font-weight: 650; overflow-wrap: anywhere; }
+.pr-arch-nom small { color: var(--doux); font-size: 13px; }
+.pr-raison { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--ligne); font-size: 14.5px; }
+.pr-raison:first-of-type { border-top: 0; }
+
+/* La carte « En attente de sa réponse » */
+.pr-attente { background: var(--fond); box-shadow: none; display: flex; flex-direction: column; gap: 14px; }
+.pr-attente.chaud { background: var(--orange-pale); }
+.pr-sur { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--doux); }
+.pr-attente.chaud .pr-sur { color: var(--orange-texte); }
+.pr-attente-titre { margin: 0; font-size: clamp(22px, 2.4vw, 28px); font-weight: 700; letter-spacing: -0.025em; line-height: 1.15; overflow-wrap: anywhere; }
+.pr-touches { background: #fff; border-radius: 20px; padding: 4px 14px; }
+.pr-touche { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--ligne); font-size: 14px; }
+.pr-touche:first-child { border-top: 0; }
+.pr-touche .corps { flex: 1; min-width: 0; }
+.pr-touche .corps b { display: block; font-weight: 600; }
+.pr-touche .corps small { color: var(--doux); font-size: 12.5px; overflow-wrap: anywhere; }
+.pr-touche .quand { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.pr-rond { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--fond); color: var(--encre); flex: none; }
+.pr-rond.gros { width: 44px; height: 44px; background: #fff; }
+.pr-touche.fait .pr-rond { background: var(--citron); }
+.pr-touche.maintenant .pr-rond { background: var(--orange); color: #fff; }
+button.pr-rond { transition: background-color 0.3s var(--douceur), color 0.3s var(--douceur); }
+@media (hover: hover) { button.pr-rond:hover { background: var(--encre); color: #fff; } }
+.pr-attente .rangee { margin-top: 2px; }
+
+/* Un projet rangé dans les archives */
+.pr-bandeau { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--pierre-pale); box-shadow: none; }
+.pr-bandeau > div { flex: 1; min-width: 220px; }
+.pr-bandeau .sous { margin: 4px 0 0; }
+.pr-apres { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 12px 0 0; font-size: 13.5px; color: var(--doux); }
+.pr-apres .puce { height: 26px; color: var(--pale); }
+.pb-texte .pr-phase { height: 24px; margin-right: 4px; }
+
+/* Sur Aujourd'hui : les prospects sans réponse */
+.pr-decider { background: var(--orange-pale); box-shadow: none; }
+.pr-decider .surtitre { color: var(--orange-texte); }
+.pr-decide { flex-wrap: wrap; border-top-color: rgba(15, 15, 18, 0.08); }
+.pr-decide .rangee { margin: 0; flex-wrap: wrap; }
+
+/* Les feuilles oui, non, plus tard */
+.pr-grand { font-size: 24px; font-weight: 750; letter-spacing: -0.025em; margin: 0 0 6px; }
+.pr-choix { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0; }
+.pr-choix button { height: 40px; padding: 0 16px; border-radius: 999px; font-size: 14px; font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--ligne); background: #fff; transition: background-color 0.3s var(--douceur), color 0.3s var(--douceur); }
+.pr-choix button.actif { background: var(--encre); color: #fff; box-shadow: none; }
+@media (hover: hover) { .pr-choix button:not(.actif):hover { background: var(--encre); color: #fff; } }
+.pr-suites { margin: 14px 0 4px; }
+
+/* Le temps d'un prospect : trois tuiles */
+.tm-tuiles.tm-trois { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 700px) { .tm-tuiles.tm-trois { grid-template-columns: minmax(0, 1fr); } }

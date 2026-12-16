@@ -11,7 +11,7 @@ import { ajoutCompris, ajoutLu, brouillonRelais, listeNotes, resultats } from ".
 
 const $ = (sel) => document.querySelector(sel)
 
-export function actionsEspace({ s, rendre, rendreFiche, toast, aller, temps, modifierProspect }) {
+export function actionsEspace({ s, rendre, rendreFiche, toast, aller, temps, modifierProspect, prospection }) {
   const espace = () => s.donnees.espace
   const trouver = (table, id) => espace()[table].find((x) => x.id === id)
   const prospect = (id) => s.donnees.prospects.find((x) => x.id === id)
@@ -180,7 +180,7 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, temps, mod
     const infos = p ? projetDepuisProspect(p) : {}
     const rempli = { texte: infos.nom || "", client: infos.client || "", montant: infos.montant || "" }
     for (const c of Object.keys(rempli)) if (!f[c] || f[c] === f.rempli?.[c]) f[c] = rempli[c]
-    Object.assign(f, { prospect: id, rempli, modele: infos.modele || f.modele })
+    Object.assign(f, { prospect: id, rempli, modele: p ? "prospection" : f.modele })
     rendreFiche()
   }
   const ouvrir = (feuille, champ) => {
@@ -199,7 +199,7 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, temps, mod
     },
     ajouter(el) {
       const type = el.dataset.valeur || (s.vue === "notes" ? "note" : s.vue === "projets" ? "projet" : s.vue === "agenda" ? "rdv" : "tache")
-      ouvrir({ genre: "ajout", type, texte: "", qui: "", date: el.dataset.date || "", debut: "", fin: "", lieu: "", projet: s.vue === "projet" ? s.projet : "", modele: "maquette", source: "agent" }, "#ajout-texte")
+      ouvrir({ genre: "ajout", type, texte: "", qui: "", date: el.dataset.date || "", debut: "", fin: "", lieu: "", projet: s.vue === "projet" ? s.projet : "", modele: "prospection", source: "agent" }, "#ajout-texte")
     },
     chercher() {
       if (s.donnees) ouvrir({ genre: "recherche", texte: "" }, "#champ-recherche")
@@ -236,6 +236,8 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, temps, mod
       // Mon timer tournait sur cette tâche : il s'arrête avec elle.
       const chrono = fait ? temps.avantCocher(t) : 0
       E.ecrire("taches", t.id, { faitLe: fait ? s.aujourdhui : "", faitPar: fait ? s.moi : "" }, { trace: `a ${fait ? "terminé" : "rouvert"} « ${t.titre} »` })
+      // Un prospect : l'e-mail parti pose les dates des relances, une relance fait avancer sa fiche.
+      const dit = prospection.apresCocher(t, fait)
       const r = el.getBoundingClientRect()
       rendre()
       if (!fait) return
@@ -248,7 +250,7 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, temps, mod
         return toast("Bravo, site vendu !", annuler)
       }
       const etape = p && t.etape && E.avancement(espace(), p.id).etapes.find((e) => e.nom === t.etape)
-      toast(etape && etape.faites === etape.total ? `Étape « ${t.etape} » terminée, bravo !` : chrono ? `Fait ! ${hm(chrono)} sur cette tâche.` : "Fait !", annuler)
+      toast(dit || (etape && etape.faites === etape.total ? `Étape « ${t.etape} » terminée, bravo !` : chrono ? `Fait ! ${hm(chrono)} sur cette tâche.` : "Fait !"), annuler)
     },
     /** Monte ou descend une tâche dans son étape. */
     "t-deplacer"(el) {
@@ -337,11 +339,13 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, temps, mod
       const p = prospect(el.dataset.id)
       if (!p || espace().projets.some((x) => x.prospect === p.id)) return
       const infos = projetDepuisProspect(p)
-      const id = E.creerProjet({ ...infos, montant: p.statut === "Signé" ? p.montant || "" : infos.montant, prospect: p.id }, s.moi, s.aujourdhui)
+      // Il a déjà répondu (RDV, devis, signé) : c'est tout de suite un vrai projet. Sinon, il commence en prospection.
+      const repondu = ["RDV", "Devis envoyé", "Signé"].includes(p.statut)
+      const id = E.creerProjet({ ...infos, montant: p.statut === "Signé" ? p.montant || "" : infos.montant, prospect: p.id, modele: repondu ? infos.suite : "prospection", reponse: repondu ? "oui" : "" }, s.moi, s.aujourdhui)
       s.projet = id
       const avant = s.vue
       aller("projet")
-      toast("Projet créé", {
+      toast(repondu ? "Projet créé" : "Prospect ajouté : on commence par l'étude de son site", {
         nom: "Annuler",
         faire() {
           E.supprimer("projets", id, `a supprimé le projet ${infos.nom}`)
@@ -464,7 +468,7 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller, temps, mod
     /** Vous êtes là tous les deux : un rendez-vous « Point » tout prêt, à ajuster. */
     "caler-point"(el) {
       const debut = { m: "10:00", a: "14:00", s: "18:30" }[el.dataset.valeur] || ""
-      ouvrir({ genre: "ajout", type: "rdv", texte: "Point à deux", qui: "Les deux", date: el.dataset.date, debut, fin: "", lieu: "", projet: "", modele: "maquette", source: "agent" }, "#ajout-texte")
+      ouvrir({ genre: "ajout", type: "rdv", texte: "Point à deux", qui: "Les deux", date: el.dataset.date, debut, fin: "", lieu: "", projet: "", modele: "prospection", source: "agent" }, "#ajout-texte")
     },
     dispo(el) {
       const { date, valeur } = el.dataset

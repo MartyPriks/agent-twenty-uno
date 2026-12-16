@@ -165,15 +165,18 @@ export const JALONS = [
 export const jalonsFaits = (p) => Math.min(JALONS.length, Math.max(0, Math.floor(Number(p.etape) || 0)))
 
 /** Crée un projet et, d'un coup, toutes les tâches de son parcours. */
-export function creerProjet({ nom, client = "", montant = "", contact = "", prospect = "", modele = "maquette" }, moi, aujourdhui) {
+export function creerProjet({ nom, client = "", montant = "", contact = "", prospect = "", modele = "prospection", reponse = "" }, moi, aujourdhui) {
   const id = nouvelId("projets")
-  ecrire("projets", id, { nom, client, montant, contact, prospect, etape: "1", balle: moi, balleDepuis: aujourdhui, qui: "Les deux" }, { trace: `a créé le projet ${nom}` })
+  // Un prospect commence « en prospection » : le vrai projet démarre à son oui.
+  const phase = modele === "prospection" ? "prospection" : ""
+  ecrire("projets", id, { nom, client, montant, contact, prospect, etape: "1", balle: moi, balleDepuis: aujourdhui, qui: "Les deux", phase, ...(reponse ? { reponse, reponseLe: aujourdhui } : {}) }, { trace: phase ? `a ajouté le prospect ${nom}` : `a créé le projet ${nom}` })
   let ordre = 0
   for (const [etape, taches] of Object.entries(MODELES[modele].etapes)) for (const titre of taches) ecrire("taches", nouvelId("taches"), { projet: id, titre, etape, ordre: ++ordre })
   return id
 }
 
-export const projetsActifs = (espace) => [...espace.projets].filter((p) => !p.termineLe).sort((a, b) => (a.echeance || "9") < (b.echeance || "9") ? -1 : (a.echeance || "9") > (b.echeance || "9") ? 1 : a.creeLe < b.creeLe ? -1 : 1)
+/** En cours : ni terminés, ni rangés dans les archives (les prospects en prospection comptent). */
+export const projetsActifs = (espace) => [...espace.projets].filter((p) => !p.termineLe && p.phase !== "archive").sort((a, b) => (a.echeance || "9") < (b.echeance || "9") ? -1 : (a.echeance || "9") > (b.echeance || "9") ? 1 : a.creeLe < b.creeLe ? -1 : 1)
 
 const rang = (t) => Number(t.ordre) || 9999
 const parOrdre = (a, b) => rang(a) - rang(b) || (a.creeLe < b.creeLe ? -1 : 1)
@@ -210,15 +213,17 @@ export function rangApres(liste, nom = "") {
   return suivante > fin ? (fin + suivante) / 2 : fin + 1
 }
 
-/** Passe un projet sur un autre parcours. Les tâches écrites d'avance et pas encore faites sont remplacées ;
+/** Passe un projet sur un autre parcours. Les tâches écrites d'avance et pas encore faites sont remplacées
+ *  (celles que le nouveau parcours a aussi restent, avec leur date et qui s'en occupe) ;
  *  celles déjà faites et celles ajoutées à la main restent (dans « Autres tâches » si leur étape n'existe plus). */
 export function changerParcours(espace, projet, modele, trace) {
   const etapes = MODELES[modele].etapes
+  const titres = new Set(Object.values(etapes).flat())
   let phrase = trace
   const dire = () => [phrase, (phrase = "")][0]
   const gardees = []
   for (const t of tachesDe(espace, projet)) {
-    if (!t.faitLe && TITRES.has(t.titre)) supprimer("taches", t.id, dire())
+    if (!t.faitLe && TITRES.has(t.titre) && !titres.has(t.titre)) supprimer("taches", t.id, dire())
     else gardees.push(t)
   }
   const placees = new Set()

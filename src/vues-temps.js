@@ -127,6 +127,16 @@ export function carteTempsProjet(s, p) {
   const lancer = `<button class="bouton petit clair" data-action="tm-lancer" data-projet="${esc(p.id)}">${icone(LIRE, 14)} Bosser sur le projet</button>`
   if (!b.l.length)
     return `<div class="carte tm-projet-vide"><span class="tm-ico">${I.horloge}</span><p><b>Le temps</b><span>Rien de compté sur ce projet pour l'instant. Lance le ▶ d'une tâche.</span></p>${lancer}</div>`
+  // Avant le oui, le prix n'est qu'une idée : on montre le temps investi, pas un prix à l'heure.
+  if (p.phase === "prospection" || p.phase === "archive")
+    return `<div class="carte tm-projet">
+    <div class="tm-projet-t"><div class="surtitre">Le temps investi</div><div class="tm-projet-b">${lancer}<button class="bouton petit clair" data-action="tm-ajouter" data-projet="${esc(p.id)}">${icone(I.plus, 15)} Ajouter</button></div></div>
+    <div class="tm-tuiles tm-trois">
+      ${tuile("noir", "Temps investi", T.hm(b.passe), parQui(b.parQui))}
+      ${tuile(b.prevu && b.surPrevu > b.prevu ? "orange" : "", "Prévu", b.prevu ? T.hm(b.prevu) : "—", b.prevu ? `${T.hm(b.surPrevu)} passées sur ces tâches` : "Ajoute un temps prévu aux tâches")}
+      ${tuile("", "Prix envisagé", b.montant ? esc(euros(b.montant)) : "—", "Ne compte qu'au oui")}
+    </div>
+  </div>`
   const objectif = b.taux ? `Objectif ${b.taux} €/h` : "Pas d'objectif"
   const prix = b.heure
     ? tuile("", "Prix", b.taux ? `${b.taux} €/h` : "—", "À l'heure")

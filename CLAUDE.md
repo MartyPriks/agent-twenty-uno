@@ -49,7 +49,7 @@ Ce que le script sait enregistrer (`app_ecrire`) :
 
 | Table | Champs |
 | --- | --- |
-| `projets` | nom, client, etape, balle, balleDepuis, qui, echeance, montant, encaisse, contact, liens, prospect, termineLe, suiviTemps, facturation, tauxHeure |
+| `projets` | nom, client, etape, balle, balleDepuis, qui, echeance, montant, encaisse, contact, liens, prospect, termineLe, suiviTemps, facturation, tauxHeure, phase, reponse, motif, reponseLe |
 | `taches` | projet, titre, qui, echeance, etape, ordre, faitLe, faitPar, prevu |
 | `notes` | projet, titre, texte, epingle |
 | `agenda` | genre, date, debut, fin, titre, qui, projet, lieu |
@@ -60,6 +60,7 @@ Ce que le script sait enregistrer (`app_ecrire`) :
 - Les étapes d'un projet n'ont pas de table : chaque tâche porte le nom de son étape (`taches.etape`, texte libre) et sa place (`taches.ordre`, un nombre). Renommer, ajouter ou retirer une étape ne change que les tâches. Les parcours tout prêts sont dans `src/parcours.js`.
 - `projets.etape` ne sert plus qu'aux anciens projets : le nombre de jalons cochés à la main avant les parcours (0 à 6). Le niveau de vente se calcule avec les tâches cochées, et ne descend jamais sous cet ancien nombre.
 - Le temps : `projets.suiviTemps` (« non » pour couper le timer d'un projet), `projets.facturation` (« forfait » ou « heure »), `projets.tauxHeure` (en €), `taches.prevu` (en minutes). Le calcul est dans `src/temps.js`, les écrans dans `src/vues-temps.js`, les actions dans `src/actions-temps.js`.
+- La prospection (avant le oui d'un prospect) : `projets.phase` vaut « prospection », vide (le vrai projet) ou « archive ». `projets.reponse` : « oui », « non », « plus tard » ou « sans réponse » ; `projets.motif` : la raison du non, ou la date où le recontacter (plus tard) ; `projets.reponseLe` : le jour de la réponse (en prospection : jusqu'à quand on attend avant de redemander). Cocher l'e-mail pose les dates des relances (J+5 et J+12, un week-end passe au lundi). Le calcul est dans `src/prospection.js`, les écrans dans `src/vues-prospection.js`, les actions dans `src/actions-prospection.js`. Les projets d'avant encore prospects passent en prospection tout seuls à l'ouverture, avec « Annuler ».
 - Tout est enregistré en texte, 45 000 caractères au plus par champ. Supprimer = remplir `supprimeLe` : la ligne reste dans le tableau.
 - Les autres actions (`app_lire`, `app_vu`, `app_noter`, `app_fait`, `app_retirer`, `app_rappel…`, `app_consigne…`, `app_credits`) sont imitées dans `src/demo.js`.
 - La prospection du jour : `app_retirer` met une ligne de côté pour vous deux jusqu'à la prochaine tournée de l'agent. Les lignes d'un prospect « Perdu » ou « Ne plus contacter » sont cachées, et supprimer un projet venu de l'agent passe son prospect en « Perdu » (Annuler remet tout).
@@ -85,6 +86,7 @@ JavaScript simple, sans framework : three.js pour la mascotte, esbuild pour asse
 | `src/vues-espace.js`, `src/actions-espace.js` | Aujourd'hui, Projets, Notes, Agenda : écrans et actions |
 | `src/espace.js` | données partagées, envoi au tableau, attente sans réseau |
 | `src/parcours.js` | les parcours tout prêts d'un projet : étapes et tâches |
+| `src/prospection.js`, `src/vues-prospection.js`, `src/actions-prospection.js` | avant le oui : l'attente, les relances, oui, non, plus tard, les archives |
 | `src/glisser.js` | glisser une tâche pour la ranger : poignée à la souris, appui long au doigt |
 | `src/curseur.js` | la pilule noire des sélecteurs et des onglets, qui glisse d'un choix à l'autre |
 | `src/editeur.js` | éditeur de notes |

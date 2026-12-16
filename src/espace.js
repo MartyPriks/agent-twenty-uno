@@ -8,8 +8,8 @@ import { MODELES, PALIERS, TACHE_VENDU, TITRES } from "./parcours.js"
 
 export { MODELES }
 
-export const TABLES = ["projets", "taches", "notes", "agenda", "fil", "fiches"]
-const PREFIXE = { projets: "p", taches: "t", notes: "n", agenda: "a", fil: "f" }
+export const TABLES = ["projets", "taches", "notes", "agenda", "fil", "fiches", "temps"]
+const PREFIXE = { projets: "p", taches: "t", notes: "n", agenda: "a", fil: "f", temps: "h" }
 
 export function nouvelId(table) {
   const hasard = crypto.getRandomValues(new Uint8Array(10))
@@ -43,7 +43,7 @@ export const enAttente = () => file.length
 export const nombreEnvois = () => envois
 
 function appliquer(espace, op) {
-  const liste = espace[op.table]
+  const liste = (espace[op.table] ||= [])
   let o = liste.find((x) => x.id === op.id)
   if (!o) {
     o = { id: op.id, creeLe: op.quand, auteur: op.auteur, modifieLe: "" }

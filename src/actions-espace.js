@@ -6,11 +6,12 @@ import { projetDepuisProspect } from "./calculs.js"
 import { Editeur } from "./editeur.js"
 import * as E from "./espace.js"
 import { dateCourte, ecartJours, esc, euros, plusJours } from "./outils.js"
+import { hm } from "./temps.js"
 import { ajoutCompris, ajoutLu, brouillonRelais, listeNotes, resultats } from "./vues-espace.js"
 
 const $ = (sel) => document.querySelector(sel)
 
-export function actionsEspace({ s, rendre, rendreFiche, toast, aller }) {
+export function actionsEspace({ s, rendre, rendreFiche, toast, aller, temps }) {
   const espace = () => s.donnees.espace
   const trouver = (table, id) => espace()[table].find((x) => x.id === id)
   const prospect = (id) => s.donnees.prospects.find((x) => x.id === id)
@@ -232,10 +233,14 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller }) {
       const fait = !t.faitLe
       const p = t.projet && trouver("projets", t.projet)
       const avant = p ? E.niveau(p) : 0
+      // Mon timer tournait sur cette tâche : il s'arrête avec elle.
+      const chrono = fait ? temps.avantCocher(t) : 0
       E.ecrire("taches", t.id, { faitLe: fait ? s.aujourdhui : "", faitPar: fait ? s.moi : "" }, { trace: `a ${fait ? "terminé" : "rouvert"} « ${t.titre} »` })
       const r = el.getBoundingClientRect()
       rendre()
       if (!fait) return
+      // Pas de temps sur cette tâche : on demande combien ça a pris.
+      temps.apresCocher(t)
       const annuler = { nom: "Annuler", faire: () => actions["t-cocher"](el) }
       // Le site est vendu : on fête ça.
       if (p && avant < E.JALONS.length && E.niveau(p) === E.JALONS.length) {
@@ -243,7 +248,7 @@ export function actionsEspace({ s, rendre, rendreFiche, toast, aller }) {
         return toast("Bravo, site vendu !", annuler)
       }
       const etape = p && t.etape && E.avancement(espace(), p.id).etapes.find((e) => e.nom === t.etape)
-      toast(etape && etape.faites === etape.total ? `Étape « ${t.etape} » terminée, bravo !` : "Fait !", annuler)
+      toast(etape && etape.faites === etape.total ? `Étape « ${t.etape} » terminée, bravo !` : chrono ? `Fait ! ${hm(chrono)} sur cette tâche.` : "Fait !", annuler)
     },
     /** Monte ou descend une tâche dans son étape. */
     "t-deplacer"(el) {

@@ -1,6 +1,7 @@
 // L'app de Twenty Uno : l'espace de travail à deux et l'agent de prospection. État, affichage et actions.
 
 import { actionsEspace } from "./actions-espace.js"
+import { actionsTemps } from "./actions-temps.js"
 import * as api from "./api.js"
 import { brancher, enAttente, rejouer, nombreEnvois } from "./espace.js"
 import { brancherCurseur } from "./curseur.js"
@@ -10,8 +11,10 @@ import { maintenantParis } from "./outils.js"
 import { vueAgenda } from "./vues-agenda.js"
 import { barre, etatEnvoi, lateral, nav, vueAujourdhui, vueFeuille, vueNotes, vueProjet, vueProjets } from "./vues-espace.js"
 import { prospectDeTache, vueAgent, vueBienvenue, vueErreur, vueFiche, vueProspects } from "./vues.js"
+import * as T from "./temps.js"
+import { barreVisible, titreDe, vueTemps } from "./vues-temps.js"
 
-const VUES = { aujourdhui: vueAujourdhui, projets: vueProjets, projet: vueProjet, notes: vueNotes, agenda: vueAgenda, prospects: vueProspects, agent: vueAgent }
+const VUES = { aujourdhui: vueAujourdhui, projets: vueProjets, projet: vueProjet, notes: vueNotes, agenda: vueAgenda, temps: vueTemps, prospects: vueProspects, agent: vueAgent }
 
 const s = {
   vue: localStorage.getItem("agent-vue") || "aujourdhui",
@@ -32,6 +35,10 @@ const s = {
   agendaJour: "",
   agendaQui: localStorage.getItem("agent-agenda-qui") || "tous",
   agendaProjet: "",
+  // La page Temps : semaine ou mois, de qui, et combien de périodes en arrière.
+  tempsPeriode: localStorage.getItem("agent-temps-periode") || "semaine",
+  tempsQui: "tous",
+  tempsDecalage: 0,
   ouverts: {}, // ce qui est déplié
   etapesVides: {}, // par projet : les étapes ajoutées qui attendent leur première tâche
   journalOuvert: null,
@@ -124,6 +131,7 @@ function rendre({ doux = false } = {}) {
   }
   const remettre = garderSaisie(racine)
   document.body.classList.toggle("avec-menu", Boolean(pret))
+  document.body.classList.toggle("avec-timer", Boolean(pret && s.donnees && barreVisible(s)))
   if (!pret) racine.innerHTML = vueBienvenue(s)
   else if (!s.donnees) racine.innerHTML = `${barre(s)}${s.erreur ? vueErreur(s.erreur) : ""}<div class="grille"><div class="col-7 squelette" style="height:420px"></div><div class="col-5 pile"><div class="squelette" style="height:200px"></div><div class="squelette" style="height:200px"></div></div></div>`
   else racine.innerHTML = `${barre(s)}${s.erreur ? vueErreur(s.erreur) : ""}${(VUES[s.vue] || vueAujourdhui)(s)}`
@@ -234,6 +242,7 @@ async function chargerDonnees(silencieux = false) {
     if (donnees.espace) rejouer(donnees.espace)
     s.donnees = donnees
     s.erreur = ""
+    setTimeout(() => temps.verifierOubli(), 600)
   } catch (e) {
     s.erreur = e.message === "Failed to fetch" ? "Pas de connexion au tableau. Vérifiez Internet, puis actualisez." : e.message
     if (!silencieux) console.error(e)
@@ -557,8 +566,9 @@ const actions = {
   },
 }
 
-const espaceTravail = actionsEspace({ s, rendre, rendreFiche, toast, aller })
-Object.assign(actions, espaceTravail.actions)
+const temps = actionsTemps({ s, rendre, rendreFiche, toast, aller, agir: (nom, el) => actions[nom](el) })
+const espaceTravail = actionsEspace({ s, rendre, rendreFiche, toast, aller, temps })
+Object.assign(actions, espaceTravail.actions, temps.actions)
 brancherGlisser({ ranger: espaceTravail.ranger, deplacer: (id, sens) => actions["t-deplacer"]({ dataset: { id, valeur: sens } }) })
 brancher({ donnees: () => s.donnees, moi: () => s.moi, etat: rendreDoux, toast, conflit: espaceTravail.conflit })
 
@@ -611,6 +621,19 @@ document.addEventListener("keydown", (e) => {
     actions.consigne()
   }
 })
+
+// Le timer : le chiffre qui tourne, le titre de l'onglet, le compte à rebours du focus, et l'oubli à rattraper.
+const TITRE = document.title
+let secondes = 0
+setInterval(() => {
+  const n = Date.now()
+  document.querySelectorAll("[data-chrono]").forEach((el) => (el.textContent = T.chrono(n - Date.parse(el.dataset.chrono) + Number(el.dataset.cumul || 0))))
+  document.querySelectorAll("[data-depuis]").forEach((el) => (el.textContent = T.hm(n - Date.parse(el.dataset.depuis))))
+  const x = s.donnees?.espace && s.moi && T.enCours(s.donnees.espace, s.moi)
+  document.title = x ? `${T.chrono(n - Date.parse(x.debut) + T.cumulDe(x))} · ${titreDe(s, x)}` : TITRE
+  temps.tic()
+  if (++secondes % 60 === 0 && !saisit()) temps.verifierOubli()
+}, 1000)
 
 // Au retour sur l'app, puis toutes les 2 minutes tant qu'elle est à l'écran : on voit vite ce que l'autre a fait.
 const actualiser = (age) => !document.hidden && s.connecte && s.moi && !s.demo && Date.now() - dernierChargement > age && chargerDonnees(true)

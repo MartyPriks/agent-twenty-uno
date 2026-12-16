@@ -6,6 +6,7 @@ import * as E from "./espace.js"
 import { dateCourte, dateLongue, ecartJours, esc, lundiDe, plusJours, pluriel } from "./outils.js"
 import { avatar, I, vueRappels } from "./vues.js"
 import { teinteProjet } from "./vues-espace.js"
+import { blocFait, momentSeance, seancesDuJour, totalFait } from "./vues-temps.js"
 
 const icone = (svg, n = 18) => svg.replace("<svg", `<svg width="${n}" height="${n}"`)
 const COURT = { m: "Mat", a: "Apr", s: "Soir" }
@@ -79,6 +80,19 @@ function duJour(s, d, filtrerQui = true) {
 }
 const enRetard = (s) =>
   E.tachesVisibles(s.donnees.espace).filter((t) => !t.faitLe && t.echeance && t.echeance < s.aujourdhui && quiVoit(s, t.qui) && projetVoit(s, t.projet)).sort((a, b) => (a.echeance < b.echeance ? -1 : 1))
+
+/** Ce qui a été fait ce jour-là : le temps passé (table « temps ») et les tâches cochées. Rien n'est recopié : l'agenda lit. */
+function faitLe(s, d) {
+  const l = seancesDuJour(s, d, (x) => quiVoit(s, x.qui) && projetVoit(s, x.projet))
+  const cochees = E.tachesVisibles(s.donnees.espace).filter((t) => t.faitLe === d && quiVoit(s, t.faitPar || t.qui) && projetVoit(s, t.projet))
+  return { l, cochees }
+}
+function puceFait(s, d) {
+  if (d > s.aujourdhui) return ""
+  const f = faitLe(s, d)
+  const morceaux = [f.l.length && `${totalFait(f.l)} de travail`, f.cochees.length && pluriel(f.cochees.length, "tâche cochée", "tâches cochées")].filter(Boolean)
+  return morceaux.length ? `<button class="ag-fait" data-action="agenda-jour" data-date="${d}">${icone(I.coche, 13)}<span>Fait : ${morceaux.join(" · ")}</span></button>` : ""
+}
 
 // ─── Les lignes ──────────────────────────────────────────────────────────────
 
@@ -171,7 +185,8 @@ function ligneJour(s, d, sansRetard = false) {
   const j = duJour(s, d)
   // Les tâches en retard sont déjà en haut, dans « En retard » : pas deux fois.
   if (sansRetard && d < s.aujourdhui) j.taches = j.taches.filter((t) => t.faitLe)
-  const items = [...j.livraisons.map((p) => ligneLivraison(s, p)), ...j.rdv.map((a) => ligneRdv(s, a)), ...j.taches.map((t) => ligneTache(s, t)), ...j.relances.map(ligneRelance), ...j.rappels.map(ligneRappel)]
+  const fait = puceFait(s, d)
+  const items = [...j.livraisons.map((p) => ligneLivraison(s, p)), ...j.rdv.map((a) => ligneRdv(s, a)), ...j.taches.map((t) => ligneTache(s, t)), ...j.relances.map(ligneRelance), ...j.rappels.map(ligneRappel), ...(fait ? [fait] : [])]
   const auj = d === s.aujourdhui
   const haut = `${presence(s, s.moi, d)}${presence(s, E.autre(s.moi), d)}${aDeux(s, d)}<button class="rond mini-rond ag-plus" data-action="ajouter" data-date="${d}" aria-label="Ajouter le ${esc(dateLongue(d))}">${icone(I.plus, 16)}</button>`
   return `<div class="ag-jour ag-j${indexJour(d)} ${auj ? "auj" : ""} ${d < s.aujourdhui ? "passe" : ""} ${items.length ? "" : "ag-vide"}" data-depot-date="${d}">
@@ -285,10 +300,13 @@ function vueJour(s) {
     ? `<div class="ag-ensemble"><span class="ag-ico">${I.equipe}</span><p>Vous êtes là tous les deux ${liste(commun.map(([m]) => DIT_MOMENT[m]))}.<small>${partages.length ? `${pluriel(partages.length, "rendez-vous")} à deux ce jour-là.` : "Un bon moment pour faire le point ensemble."}</small></p>${partages.length ? "" : `<button class="bouton petit noir" data-action="caler-point" data-date="${d}" data-valeur="${commun[0][0]}">${icone(I.agenda, 16)} Caler un point</button>`}</div>`
     : `<div class="ag-ensemble neutre"><span class="ag-ico">${I.equipe}</span><p>${personne ? "Personne n'a encore dit quand il bosse ce jour-là." : "Pas de moment à deux ce jour-là."}<small>Touche « Je serai là » dans ta colonne pour le dire.</small></p></div>`
 
+  // Ce qui a été fait : les séances de chacun, rangées au moment où elles ont commencé.
+  const seances = d <= s.aujourdhui ? seancesDuJour(s, d, (x) => projetVoit(s, x.projet)) : []
   const resume = (q) => {
     const t = j.taches.filter((x) => x.qui === q && !x.faitLe).length
     const r = j.rdv.filter((a) => a.qui === q).length
-    return [t && pluriel(t, "tâche"), r && `${r} RDV`].filter(Boolean).join(" · ") || "Rien de prévu en solo"
+    const f = seances.filter((x) => x.qui === q)
+    return [t && pluriel(t, "tâche"), r && `${r} RDV`, f.length && `${totalFait(f)} faites`].filter(Boolean).join(" · ") || "Rien de prévu en solo"
   }
   let grille = `<span></span>${voies.map((q) => `<div class="ag-voie-tete ${q}">${avatar(q, "moyen")}<span><b>${q === s.moi ? `${esc(q)} · toi` : esc(q)}</b><small>${resume(q)}</small></span></div>`).join("")}`
   for (const [m, nom] of E.MOMENTS) {
@@ -300,12 +318,15 @@ function vueJour(s) {
     grille += rp.map((a) => `<div class="ag-large">${ligneRdv(s, a)}</div>`).join("")
     grille += voies.map((q) => {
       const r = j.rdv.filter((a) => a.qui === q && momentDe(a.debut) === m)
+      const f = seances.filter((x) => x.qui === q && momentSeance(x) === m)
       const p = present(q, m)
       const bascule = q === s.moi ? `<button class="ag-bascule" data-action="dispo" data-date="${d}" data-valeur="${m}">${p ? "Pas là finalement" : "Je serai là"}</button>` : ""
-      return `<div class="ag-case-voie ${p ? (deux ? "deux" : "") : "absent"}">${r.map((a) => ligneRdv(s, a)).join("")}${r.length ? "" : `<span class="ag-libre">${p ? (q === s.moi ? "Tu es là" : `${esc(q)} est là`) : "Pas là"}</span>`}${bascule}</div>`
+      return `<div class="ag-case-voie ${p || f.length ? (deux ? "deux" : "") : "absent"}">${r.map((a) => ligneRdv(s, a)).join("")}${f.map((x) => blocFait(s, x)).join("")}${r.length || f.length ? "" : `<span class="ag-libre">${p ? (q === s.moi ? "Tu es là" : `${esc(q)} est là`) : "Pas là"}</span>`}${bascule}</div>`
     }).join("")
   }
-  const parQui = (q) => j.taches.filter((t) => (t.qui || "") === q)
+  // Une tâche cochée ce jour-là s'affiche aussi, chez qui l'a faite, même si elle était prévue un autre jour.
+  const cochees = E.tachesVisibles(espace).filter((t) => t.faitLe === d && t.echeance !== d && projetVoit(s, t.projet))
+  const parQui = (q) => [...j.taches.filter((t) => (t.qui || "") === q), ...cochees.filter((t) => (t.faitPar || t.qui || "") === q)]
   grille += `<div class="ag-moment"><b>Tâches</b><small>du jour</small></div>`
   grille += voies.map((q) => `<div class="ag-voie" data-depot-qui="${q}">${parQui(q).map((t) => ligneTache(s, t)).join("") || `<span class="ag-libre">Aucune tâche. Glisse-en une ici pour la confier${q === s.moi ? " à toi" : ` à ${esc(q)}`}.</span>`}</div>`).join("")
   if (parQui("Les deux").length) grille += `<div class="ag-moment deux"><b>À deux</b><small>tâches</small></div><div class="ag-large ag-voie" data-depot-qui="Les deux">${parQui("Les deux").map((t) => ligneTache(s, t)).join("")}</div>`

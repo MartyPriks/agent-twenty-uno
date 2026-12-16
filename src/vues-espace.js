@@ -5,6 +5,7 @@ import { casesDe, BOUTONS, extrait } from "./editeur.js"
 import * as E from "./espace.js"
 import { dateAvecAnnee, dateCourte, dateLongue, ecartJours, esc, escLiens, euros, ilYa, jourParis, pluriel, plusJours } from "./outils.js"
 import { avatar, carteCoupDeCoeur, carteEnergie, carteInstaller, carteTodo, classeNote, I, infosProspect, liensProspect, messagesProspect, puceStatut, salut } from "./vues.js"
+import { blocTache, boutonTimer, carteTempsProjet, feuilleTemps, ligneAujourdhui, LIRE, puceEtape, puceTemps, reglagesProjet, STOP, timerMenu, timerTel, tourneSur } from "./vues-temps.js"
 
 const PERSONNES = ["Martin", "Nino", "Les deux"]
 const icone = (svg, n = 18) => svg.replace("<svg", `<svg width="${n}" height="${n}"`)
@@ -12,7 +13,9 @@ const nomProjet = (s, id) => s.donnees.espace.projets.find((p) => p.id === id)?.
 
 // ─── Navigation ──────────────────────────────────────────────────────────────
 
-const ONGLETS = [["aujourdhui", "jour", "Aujourd'hui"], ["projets", "projets", "Projets"], ["notes", "notes", "Notes"], ["agenda", "agenda", "Agenda"], ["prospects", "prospects", "Prospects"], ["agent", "agent", "Agent"]]
+const ONGLETS = [["aujourdhui", "jour", "Aujourd'hui"], ["projets", "projets", "Projets"], ["notes", "notes", "Notes"], ["agenda", "agenda", "Agenda"], ["temps", "horloge", "Temps"], ["prospects", "prospects", "Prospects"], ["agent", "agent", "Agent"]]
+/** Sur téléphone, cinq onglets : le temps s'ouvre par sa barre, par Aujourd'hui et par l'horloge en haut. */
+const ONGLETS_TEL = ONGLETS.filter(([v]) => !["temps", "agent"].includes(v))
 
 function badges(s) {
   if (!s.donnees) return {}
@@ -40,7 +43,7 @@ export function lateral(s) {
     <button class="bouton petit ajouter" data-action="ajouter">${icone(I.plus, 16)} Ajouter</button>
     <nav class="menu" aria-label="Menu">${ONGLETS.map((o) => bouton(s, b, o)).join("")}</nav>
     ${projets.length ? `<div class="menu-titre">En cours</div><div class="menu-projets">${projets.slice(0, 8).map((p) => `<button data-action="projet" data-id="${esc(p.id)}" class="${s.vue === "projet" && s.projet === p.id ? "actif" : ""}" style="--pastille:var(--${teinteProjet(E.avancement(s.donnees.espace, p.id)).c}-vif)"><span>${esc(p.nom)}</span>${balleCourte(p)}</button>`).join("")}</div>` : ""}
-    <div class="menu-bas"><span class="js-envoi">${etatEnvoi()}</span>
+    <div class="menu-bas">${timerMenu(s)}<span class="js-envoi">${etatEnvoi()}</span>
       <div class="menu-moi">${avatar(s.moi, "petit")}<span>${esc(s.moi)}</span>${s.demo ? '<span class="demo-bandeau">Démo</span>' : ""}<button class="rond mini-rond" data-action="rafraichir" title="Actualiser" aria-label="Actualiser">${I.rafraichir}</button></div>
     </div>`
 }
@@ -50,6 +53,7 @@ export function barre(s) {
     <div class="barre-droite">
       <span class="js-envoi">${etatEnvoi()}</span>
       ${s.demo ? '<span class="demo-bandeau">Démo</span>' : ""}
+      ${s.donnees?.espace ? `<button class="rond ${s.vue === "temps" ? "actif" : ""}" data-action="vue" data-valeur="temps" aria-label="Le temps">${I.horloge}</button>` : ""}
       <button class="rond" data-action="chercher" aria-label="Chercher">${I.loupe}</button>
       <button data-action="vue" data-valeur="agent" aria-label="L'agent et les réglages">${avatar(s.moi)}</button>
     </div>
@@ -59,8 +63,8 @@ export function barre(s) {
 /** Sur téléphone et tablette. L'agent et les réglages sont derrière la photo, en haut à droite. */
 export function nav(s) {
   const b = badges(s)
-  return `<button class="plus-flottant" data-action="ajouter" aria-label="Ajouter">${I.plus}</button>
-    <nav class="nav" aria-label="Menu">${ONGLETS.slice(0, 5).map((o) => bouton(s, b, o)).join("")}</nav>`
+  return `${timerTel(s)}<button class="plus-flottant" data-action="ajouter" aria-label="Ajouter">${I.plus}</button>
+    <nav class="nav" aria-label="Menu">${ONGLETS_TEL.map((o) => bouton(s, b, o)).join("")}</nav>`
 }
 
 // ─── Morceaux ────────────────────────────────────────────────────────────────
@@ -83,10 +87,10 @@ function puceJour(date, aujourdhui) {
 function ligneTache(t, s, { projet = true } = {}) {
   const meta = [projet && t.projet ? esc(nomProjet(s, t.projet)) : "", t.faitLe ? `fait ${esc(ilYa(t.faitLe, s.aujourdhui))}${t.faitPar ? ` par ${esc(t.faitPar)}` : ""}` : ""].filter(Boolean).join(" · ")
   const jour = t.faitLe ? "" : puceJour(t.echeance, s.aujourdhui)
-  return `<div class="ligne tache-p ${t.faitLe ? "faite" : ""}">
+  return `<div class="ligne tache-p ${t.faitLe ? "faite" : ""} ${tourneSur(s, t) ? "tourne" : ""}">
     <button class="case" data-action="t-cocher" data-id="${esc(t.id)}" aria-label="${t.faitLe ? "Pas encore fait" : "Fait"} : ${esc(t.titre)}">${I.coche}</button>
     <button class="ligne-corps" data-action="ouvrir" data-genre="tache" data-id="${esc(t.id)}"><span class="ligne-titre">${esc(t.titre)}</span>${meta ? `<span class="ligne-meta">${meta}</span>` : ""}${jour ? `<span class="jour-dans">${jour}</span>` : ""}</button>
-    ${jour}${t.qui ? avatar(t.qui, "petit") : ""}
+    ${jour}${t.qui ? avatar(t.qui, "petit") : ""}${boutonTimer(s, t)}
   </div>`
 }
 /** Une pastille de jour pour un rappel : « Dans 4 jours », « En retard de 2 jours »… */
@@ -148,6 +152,7 @@ function carteHero(s, nombre, j) {
       ${tuile({ couleur: "orange", nom: "À noter", ico: "prospects", valeur: noter, detail: noter ? "prospects de l'agent" : "tout est noté", action: 'data-action="vue" data-valeur="prospects"' })}
       ${tuile({ couleur: "noir", nom: "Contacts", ico: "message", valeur: c.contactsSemaine, sur: `/${s.objectif}`, detail: "cette semaine" })}
     </div>
+    ${ligneAujourdhui(s)}
   </div>`
 }
 
@@ -349,11 +354,12 @@ function messagePret(p, s) {
 function tacheProjet(t, s, glisser) {
   const fait = t.faitLe ? `fait ${esc(ilYa(t.faitLe, s.aujourdhui))}${t.faitPar ? ` par ${esc(t.faitPar)}` : ""}` : ""
   const jour = t.faitLe ? "" : puceJour(t.echeance, s.aujourdhui)
-  return `<div class="ligne tache-p ${t.faitLe ? "faite" : ""}" data-id="${esc(t.id)}">
+  const temps = puceTemps(s, t)
+  return `<div class="ligne tache-p ${t.faitLe ? "faite" : ""} ${tourneSur(s, t) ? "tourne" : ""}" data-id="${esc(t.id)}">
     ${glisser ? `<button type="button" class="poignee" data-id="${esc(t.id)}" aria-label="Déplacer : ${esc(t.titre)} (flèches haut et bas)" title="Glisser pour déplacer">${I.poignee}</button>` : ""}
     <button class="case" data-action="t-cocher" data-id="${esc(t.id)}" aria-label="${t.faitLe ? "Pas encore fait" : "Fait"} : ${esc(t.titre)}">${I.coche}</button>
-    <button class="ligne-corps" data-action="ouvrir" data-genre="tache" data-id="${esc(t.id)}"><span class="ligne-titre">${esc(t.titre)}</span>${fait ? `<span class="ligne-meta">${fait}</span>` : jour ? `<span class="jour-dans">${jour}</span>` : ""}</button>
-    ${jour}${t.qui ? avatar(t.qui, "petit") : ""}
+    <button class="ligne-corps" data-action="ouvrir" data-genre="tache" data-id="${esc(t.id)}"><span class="ligne-titre">${esc(t.titre)}</span>${fait ? `<span class="ligne-meta">${fait}</span>` : jour ? `<span class="jour-dans">${jour}</span>` : ""}${temps ? `<span class="tm-dans">${temps}</span>` : ""}</button>
+    ${jour}${temps}${t.qui ? avatar(t.qui, "petit") : ""}${boutonTimer(s, t)}
   </div>`
 }
 const ajoutTache = (nom, id) => `<form class="ajout-ligne discret" data-form="tache" data-etape="${esc(nom)}"><input class="champ" id="${id}" autocomplete="off" enterkeyhint="done" maxlength="300" placeholder="+ Ajouter une tâche" aria-label="Ajouter une tâche${nom ? ` à l'étape ${esc(nom)}` : ""}"></form>`
@@ -413,6 +419,7 @@ function carteMaintenant(p, s, a, etapes) {
     </div>
     <div class="rangee">
       <button class="bouton" data-action="t-cocher" data-id="${esc(t.id)}">${icone(I.coche, 16)} C'est fait</button>
+      ${boutonTimer(s, t) ? (tourneSur(s, t) ? `<button class="bouton clair" data-action="tm-arreter">${icone(STOP, 15)} Arrêter le timer</button>` : `<button class="bouton clair" data-action="tm-lancer" data-tache="${esc(t.id)}" data-projet="${esc(p.id)}">${icone(LIRE, 15)} Lancer le timer</button>`) : ""}
       ${t.qui ? "" : `<button class="bouton clair" data-action="regler" data-table="taches" data-id="${esc(t.id)}" data-col="qui" data-valeur="${esc(s.moi)}">Je m'en occupe</button>`}
       ${message ? `<button class="bouton clair" data-action="voir-message" data-id="${esc(p.id)}">Voir le message prêt</button>` : ""}
     </div>
@@ -442,7 +449,7 @@ function carteParcours(p, s, a, etapes, i) {
       <span class="noeud" aria-hidden="true">${finie ? icone(I.coche, 13) : k + 1}</span>
       <div class="etape-carte">
         <div class="etape-ligne">
-          <button class="etape-tete" data-action="deplier" data-valeur="${esc(cle)}" data-etat="${ouvert ? 1 : ""}" aria-expanded="${ouvert}"><span class="etape-nom">${esc(e.nom)}</span><span class="etape-infos">${statut}<span class="duo petit">${gens(e).map((q) => avatar(q, "petit")).join("")}</span></span></button>
+          <button class="etape-tete" data-action="deplier" data-valeur="${esc(cle)}" data-etat="${ouvert ? 1 : ""}" aria-expanded="${ouvert}"><span class="etape-nom">${esc(e.nom)}</span><span class="etape-infos">${puceEtape(s, p, e)}${statut}<span class="duo petit">${gens(e).map((q) => avatar(q, "petit")).join("")}</span></span></button>
           <button class="rond mini-rond" data-action="ouvrir" data-genre="etape" data-id="${esc(p.id)}" data-valeur="${esc(e.nom)}" title="Renommer, ajouter une étape, retirer" aria-label="Modifier l'étape ${esc(e.nom)}">${icone(I.crayon, 15)}</button>
         </div>
         ${ouvert ? `<div class="etape-taches${e.taches.length > 1 ? " glissable" : ""}">${e.taches.map((t) => tacheProjet(t, s, e.taches.length > 1)).join("") || '<p class="sous etape-vide">Ajoute une première tâche pour garder cette étape.</p>'}${ajoutTache(e.nom, `ajout-t-${k}`)}</div>` : ""}
@@ -472,6 +479,7 @@ export function vueProjet(s) {
   return `<button class="retour" data-action="vue" data-valeur="projets">${icone(I.retour)} Projets</button>
     <div class="page-projet">
     ${teteProjet(p, s, a, etapes, i)}
+    ${carteTempsProjet(s, p)}
     <div class="grille">
       <div class="col-7 pile">${carteMaintenant(p, s, a, etapes)}${carteParcours(p, s, a, etapes, i)}</div>
       <div class="col-5 pile">
@@ -487,6 +495,7 @@ export function vueProjet(s) {
           <div class="deux-champs"><div><label class="etiquette" for="projets-montant">CA potentiel (€)</label><input class="champ" type="number" min="0" step="50" inputmode="numeric" ${auto("projets", p, "montant")} value="${esc(p.montant)}"></div>
             <div><label class="etiquette" for="projets-encaisse">Encaissé (€)</label><input class="champ" type="number" min="0" step="50" inputmode="numeric" ${auto("projets", p, "encaisse")} value="${esc(p.encaisse)}"></div></div>
           <label class="etiquette">Qui suit le projet</label>${segment("projets", p, "qui", PERSONNES.map((q) => [q, q]))}
+          <div class="etiquette">Le temps</div>${reglagesProjet(s, p)}
           <label class="etiquette" for="projets-contact">Contact</label><input class="champ" ${auto("projets", p, "contact", 'maxlength="300"')} value="${esc(p.contact)}" placeholder="Nom, téléphone, e-mail">
           <label class="etiquette" for="projets-liens">Liens <span>un par ligne</span></label><textarea class="champ" ${auto("projets", p, "liens", 'maxlength="3000"')} placeholder="Maquette https://…&#10;Drive du client https://…">${esc(p.liens)}</textarea>
           ${prospectMaison(p, s) || s.donnees.prospects.some((x) => x.id === p.prospect) ? `<label class="etiquette" for="projets-prospect">Prospect trouvé par l'agent</label><select class="champ" ${auto("projets", p, "prospect")}>${choixProspect(s, p.prospect)}</select>` : ""}
@@ -602,6 +611,7 @@ function feuilleTache(s, t) {
     <div class="deux-champs"><div><label class="etiquette" for="taches-echeance">Pour le</label><input class="champ" type="date" ${auto("taches", t, "echeance")} value="${esc(t.echeance)}"></div>
       <div><label class="etiquette" for="taches-projet">Projet</label><select class="champ" ${auto("taches", t, "projet")}>${choixProjet(s, t.projet)}</select></div></div>
     ${t.projet ? feuilleTacheEtape(s, t) : ""}
+    ${blocTache(s, t)}
     <div class="rangee"><button class="bouton petit" data-action="fermer">OK</button><button class="lien-supprimer" data-action="supprimer" data-table="taches" data-id="${esc(t.id)}">Supprimer</button></div></div>`
 }
 
@@ -671,6 +681,7 @@ export function vueFeuille(s) {
   const e = s.donnees.espace
   if (f.genre === "recherche") return `${teteFeuille("Chercher")}<input class="champ grand-champ" id="champ-recherche" type="search" autocomplete="off" placeholder="Un projet, une note, un prospect…" aria-label="Chercher" value="${esc(f.texte)}"><div id="resultats">${resultats(s)}</div>`
   if (!e) return ""
+  if (f.genre.startsWith("temps")) return feuilleTemps(s)
   if (f.genre === "ajout") return feuilleAjout(s)
   if (f.genre === "relais") return `${teteFeuille(`Passer le relais à ${E.autre(s.moi)}`)}<form class="bloc" data-form="relais"><p class="sous" style="margin-bottom:10px">${E.autre(s.moi)} le verra en ouvrant l'app. Complète ou efface ce que tu veux.</p><textarea class="champ" id="relais-texte" data-ajout="texte" rows="9" maxlength="2000" aria-label="Le relais">${esc(f.texte)}</textarea><div class="rangee"><button class="bouton petit">Envoyer</button></div></form>`
   if (f.genre === "fiche") {

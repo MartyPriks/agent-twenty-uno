@@ -97,7 +97,7 @@ const O = (id, o, j = -3, auteur = "Nino") => ({ id, creeLe: quand(j), auteur, m
 let numero = 0
 const T = (projet, etape, titre, o = {}) => O(`tdemo${String(++numero).padStart(5, "0")}`, { projet, etape, titre, ordre: String(numero), qui: "", echeance: "", faitLe: "", faitPar: "", ...o })
 const fait = (j, par) => ({ faitLe: jour(j), faitPar: par })
-const G = "pdemogalet", B = "pdemobollu", V = "pdemovelos", M = "pdemomarmo"
+const G = "pdemogalet", B = "pdemobollu", V = "pdemovelos", M = "pdemomarmo", C = "pdemopista"
 /** Toutes les tâches d'un parcours : les « faites » premières cochées (les plus anciennes d'abord), et quelques-unes confiées à l'un de vous. */
 const parcours = (projet, modele, faites, par, details = {}) =>
   Object.entries(MODELES[modele].etapes).flatMap(([etape, titres]) => titres.map((titre) => [etape, titre])).map(([etape, titre], i) =>
@@ -105,24 +105,27 @@ const parcours = (projet, modele, faites, par, details = {}) =>
 
 const espace = {
   projets: [
-    O(G, { nom: "Galet Doux céramique", etape: "1", client: "Inès Valmorin", balle: "Martin", balleDepuis: jour(-1), qui: "Les deux", echeance: jour(18), montant: "2800", encaisse: "1120", contact: "Inès · 06 00 00 00 00 · ines@exemple.fr", liens: "Maquette https://www.figma.com\nPhotos du client https://drive.google.com", prospect: "d10", termineLe: "" }, -16),
-    O(B, { nom: "Bol Lunaire", etape: "6", client: "Kenji et Louise", balle: "Client", balleDepuis: jour(-6), qui: "Martin", echeance: jour(32), montant: "3200", encaisse: "0", contact: "bonjour@exemple.fr", liens: "", prospect: "d9", termineLe: "" }, -6, "Martin"),
+    O(G, { nom: "Galet Doux céramique", etape: "1", client: "Inès Valmorin", balle: "Martin", balleDepuis: jour(-1), qui: "Les deux", echeance: jour(18), montant: "2800", encaisse: "1120", contact: "Inès · 06 00 00 00 00 · ines@exemple.fr", liens: "Maquette https://www.figma.com\nPhotos du client https://drive.google.com", prospect: "d10", termineLe: "", facturation: "forfait", tauxHeure: "60" }, -16),
+    O(B, { nom: "Bol Lunaire", etape: "6", client: "Kenji et Louise", balle: "Client", balleDepuis: jour(-6), qui: "Martin", echeance: jour(32), montant: "3200", encaisse: "0", contact: "bonjour@exemple.fr", liens: "", prospect: "d9", termineLe: "", facturation: "forfait", tauxHeure: "60" }, -6, "Martin"),
+    O(C, { nom: "Café Pistache · retouches", etape: "", client: "Café Pistache", balle: "Nino", balleDepuis: jour(-2), qui: "Nino", echeance: "", montant: "", encaisse: "", contact: "", liens: "", prospect: "", termineLe: "", facturation: "heure", tauxHeure: "60" }, -20),
     O(M, { nom: "Marmotte Nomade", etape: "1", client: "Salomé Brévent, fondatrice", balle: "Nino", balleDepuis: jour(-1), qui: "Les deux", echeance: "", montant: "4000", encaisse: "", contact: "Salomé Brévent, fondatrice · salome@exemple.fr", liens: "", prospect: "d5", termineLe: "" }, -6),
     O(V, { nom: "Twenty Uno : nos réseaux", etape: "1", client: "", balle: "Nino", balleDepuis: jour(0), qui: "Nino", echeance: "", montant: "", encaisse: "", contact: "", liens: "", prospect: "", termineLe: "" }, -2),
   ],
   fiches: [],
   taches: [
     // Galet Doux : vendu, on est en train de livrer.
-    ...parcours(G, "maquette", 14, ["Martin", "Nino"], { "Maquettes des autres pages": { qui: "Martin", echeance: jour(0) }, "Construire les pages": { qui: "Nino", echeance: jour(4) }, "Tester sur téléphone, tablette et ordinateur, formulaire compris": { qui: "Les deux" } }),
+    ...parcours(G, "maquette", 14, ["Martin", "Nino"], { "Fixer la date de mise en ligne avec le client": { prevu: "15" }, "Récupérer les textes, les photos et l'accès au nom de domaine": { prevu: "60" }, "Maquettes des autres pages": { qui: "Martin", echeance: jour(0), prevu: "420" }, "Construire les pages": { qui: "Nino", echeance: jour(4), prevu: "600" }, "Tester sur téléphone, tablette et ordinateur, formulaire compris": { qui: "Les deux", prevu: "90" } }),
     T(G, "Livrer", "Shooting des pièces dans l'atelier", { qui: "Nino", echeance: jour(2) }),
     // Confiée par Nino hier : l'agenda la marque « Nouveau » pour Martin.
     O("tdemonouv01", { projet: G, etape: "", titre: "Préparer les visuels de la page d'accueil", ordre: "", qui: "Martin", echeance: jour(3), faitLe: "", faitPar: "" }, -1, "Nino"),
     T(B, "Cadrage", "Appel de cadrage : objectif du site, pages, exemples qu'il aime", fait(-7, "Martin")), T(B, "Cadrage", "Envoyer le devis", fait(-6, "Martin")), T(B, "Cadrage", "Devis signé et acompte encaissé"), T(B, "Contenus", "Récupérer la carte et les photos"), T(B, "Design", "Maquette de l'accueil, ordinateur et téléphone"),
     // Marmotte Nomade : la maquette est prête, il reste à écrire au prospect.
     ...parcours(M, "boutique", 5, ["Nino"], { "Relire le message prêt et l'adapter": { qui: "Martin", echeance: jour(0) }, "Envoyer l'e-mail avec le lien de la maquette": { qui: "Martin", echeance: jour(1) } }),
+    T(C, "", "Changer les photos du menu", { qui: "Nino", ...fait(0, "Nino") }), T(C, "", "Mettre à jour les horaires d'hiver", { qui: "Nino", ...fait(-6, "Nino") }), T(C, "", "Ajouter la carte des desserts", { qui: "Nino", echeance: jour(2) }),
     T(V, "", "Trois posts avant / après pour Instagram", { qui: "Nino", echeance: jour(3) }), T(V, "", "Choisir les projets à montrer", { qui: "Les deux", echeance: jour(1) }),
     T("", "", "Envoyer la facture d'acompte au comptable", { qui: "Martin", echeance: jour(-1) }), T("", "", "Trouver un imprimeur pour les cartes de visite", { qui: "Martin" }), T("", "", "Répondre à la galerie Plume d'Eau", { qui: "Martin", ...fait(0, "Martin") }),
   ],
+  temps: [],
   notes: [
     O("ndemobrief1", { projet: G, titre: "Brief Galet Doux", epingle: "1", texte: "# Ce qu'elle veut\nArrêter de gérer les inscriptions aux ateliers par message.\nUn site calme, beaucoup de blanc, ses photos en grand.\n\n# À demander\n- [x] Les dates des ateliers jusqu'à mars\n- [x] Le logo en vectoriel\n- [ ] Les conditions d'annulation\n\n---\n## Sites qu'elle aime\n- https://www.kinfolk.com\n- Les pages produit très simples, une photo par écran" }, -4),
     O("ndemoappel1", { projet: B, titre: "Appel avec Kenji", epingle: "", texte: "Ils refusent 15 tables le samedi soir.\n- [ ] Voir si la réservation peut gérer deux services\n- [ ] Proposer une liste d'attente" }, -6, "Martin"),
@@ -141,6 +144,24 @@ const espace = {
     O("fdemo00004", { genre: "message", projet: G, texte: "Elle préfère le beige au gris pour les fonds de photos." }, -1),
   ],
 }
+
+// Le temps passé des deux dernières semaines, et deux timers qui tournent : celui de Martin et celui de Nino.
+const idTache = (projet, debut) => espace.taches.find((t) => t.projet === projet && t.titre.startsWith(debut))?.id || ""
+const SEANCES = [
+  [-9, "Martin", G, "Maquette de l'accueil", "09:30", 150], [-9, "Nino", G, "Récupérer son logo", "14:00", 60], [-8, "Martin", B, "Appel de cadrage", "10:00", 70], [-8, "Nino", V, "Choisir les projets", "15:00", 45],
+  [-7, "Martin", B, "Envoyer le devis", "09:15", 95], [-7, "Nino", G, "Récupérer les textes", "11:00", 80], [-6, "Nino", C, "Mettre à jour les horaires", "10:00", 50], [-6, "Martin", G, "Fixer la date", "16:00", 20],
+  [-5, "Martin", G, "Maquettes des autres pages", "09:00", 160], [-5, "Nino", G, "Construire les pages", "14:00", 210], [-4, "Martin", G, "Maquettes des autres pages", "09:30", 140], [-4, "Nino", V, "Trois posts", "10:30", 90],
+  [-3, "Martin", B, "", "14:00", 110], [-3, "Nino", G, "Construire les pages", "09:00", 180], [-2, "Martin", M, "Analyser son site", "09:30", 75], [-2, "Nino", C, "Changer les photos", "16:00", 40],
+  [-1, "Martin", G, "Maquettes des autres pages", "09:30", 125], [-1, "Nino", G, "Construire les pages", "14:00", 160], [-1, "Martin", B, "Devis signé", "15:00", 50], [0, "Nino", C, "Changer les photos", "10:05", 60],
+  [0, "Martin", M, "Relire le message prêt", "08:40", 30], [-2, "Nino", V, "Trois posts", "11:00", 45], [-1, "Martin", "", "", "08:30", 25],
+]
+for (const [j, qui, projet, tache, debut, minutes] of SEANCES) {
+  const d = new Date(`${jour(j)}T${debut}:00`)
+  espace.temps.push(O(`hdemo${String(espace.temps.length + 1).padStart(5, "0")}`, { projet, tache: tache ? idTache(projet, tache) : "", qui, debut: d.toISOString(), fin: new Date(d.getTime() + minutes * 60_000).toISOString(), note: "" }, j, qui))
+}
+const ilYaMinutes = (n) => new Date(Date.now() - n * 60_000).toISOString()
+espace.temps.push(O("hdemoencours1", { projet: G, tache: idTache(G, "Maquettes des autres pages"), qui: "Martin", debut: ilYaMinutes(42), fin: "", note: "" }, 0, "Martin"))
+espace.temps.push(O("hdemoencours2", { projet: B, tache: idTache(B, "Devis signé"), qui: "Nino", debut: ilYaMinutes(38), fin: "", note: "" }, 0, "Nino"))
 
 function ecrireDemo({ table, id, valeurs, trace, auteur }) {
   const maintenant = new Date().toISOString()

@@ -49,15 +49,17 @@ Ce que le script sait enregistrer (`app_ecrire`) :
 
 | Table | Champs |
 | --- | --- |
-| `projets` | nom, client, etape, balle, balleDepuis, qui, echeance, montant, encaisse, contact, liens, prospect, termineLe |
-| `taches` | projet, titre, qui, echeance, etape, ordre, faitLe, faitPar |
+| `projets` | nom, client, etape, balle, balleDepuis, qui, echeance, montant, encaisse, contact, liens, prospect, termineLe, suiviTemps, facturation, tauxHeure |
+| `taches` | projet, titre, qui, echeance, etape, ordre, faitLe, faitPar, prevu |
 | `notes` | projet, titre, texte, epingle |
 | `agenda` | genre, date, debut, fin, titre, qui, projet, lieu |
 | `fil` | genre, projet, texte |
 | `fiches` | projet, activite, site, instagram, siteActuel, pourquoi, aSavoir, offre, angle, accroche, message, relance (une par projet, pour un prospect trouvé sans l'agent) |
+| `temps` | projet, tache, qui, debut, fin, note (une ligne par séance de travail ; `fin` vide = le timer tourne) |
 
 - Les étapes d'un projet n'ont pas de table : chaque tâche porte le nom de son étape (`taches.etape`, texte libre) et sa place (`taches.ordre`, un nombre). Renommer, ajouter ou retirer une étape ne change que les tâches. Les parcours tout prêts sont dans `src/parcours.js`.
 - `projets.etape` ne sert plus qu'aux anciens projets : le nombre de jalons cochés à la main avant les parcours (0 à 6). Le niveau de vente se calcule avec les tâches cochées, et ne descend jamais sous cet ancien nombre.
+- Le temps : `projets.suiviTemps` (« non » pour couper le timer d'un projet), `projets.facturation` (« forfait » ou « heure »), `projets.tauxHeure` (en €), `taches.prevu` (en minutes). Le calcul est dans `src/temps.js`, les écrans dans `src/vues-temps.js`, les actions dans `src/actions-temps.js`.
 - Tout est enregistré en texte, 45 000 caractères au plus par champ. Supprimer = remplir `supprimeLe` : la ligne reste dans le tableau.
 - Les autres actions (`app_lire`, `app_vu`, `app_noter`, `app_fait`, `app_rappel…`, `app_consigne…`, `app_credits`) sont imitées dans `src/demo.js`.
 - L'idée a besoin d'un nouveau champ, d'une nouvelle table ou d'une nouvelle action ? Cherche d'abord si un champ existant suffit. Sinon, prépare-la en démo, **ne la publie pas**, et écris un court message à envoyer à Martin : ce que fait la nouveauté, la table, le champ, un exemple de valeur. Son Claude met le script à jour, et on publie ensuite.
@@ -85,6 +87,7 @@ JavaScript simple, sans framework : three.js pour la mascotte, esbuild pour asse
 | `src/glisser.js` | glisser une tâche pour la ranger : poignée à la souris, appui long au doigt |
 | `src/curseur.js` | la pilule noire des sélecteurs et des onglets, qui glisse d'un choix à l'autre |
 | `src/editeur.js` | éditeur de notes |
+| `src/temps.js`, `src/vues-temps.js`, `src/actions-temps.js` | le timer, la page Temps, le focus |
 | `src/vues.js`, `src/calculs.js` | Prospects, Agent, Rappels |
 | `src/api.js`, `src/demo.js` | connexion au tableau, données de démo |
 | `src/mascotte.js` | mascotte 3D |
